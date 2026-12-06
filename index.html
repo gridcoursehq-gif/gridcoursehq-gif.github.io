@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridCourse</title>
+<meta name="description" content="GridCourse screens load interconnection requests in one pass — electrical, siting and route checks — on the utility's own machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=-apple-system,BlinkMacSystemFont,SF Pro Display,Inter:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a company website for utility engineers and developers; sober, exact, confident
+   IDEA   a one-line diagram / route plan sheet: the stepped line from the logo runs the page
+   PICTURE a screening plate: substation to large-load site across flood, wetland and parcel layers, structures placed, result card
+   COLOUR brand navy ground, signal yellow line, white; constraint tints (flood blue, wetland green, parcel line grey)
+   TYPE   -apple-system,BlinkMacSystemFont,SF Pro Display,Inter 800 display + Inter text
+   LAYOUT nav; title across the top, plate full width beneath; bands of navy/white alternate; phone stacks title, plate, CTA */
+:root{color-scheme:light dark;--navy:#161617;--navy2:#1d1d1f;--yel:#f5c400;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#2c2c2e);--panel:light-dark(#f3f6fa,#161617)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,SF Pro Text,Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+img,svg{max-width:100%}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,54px);font-weight:700;text-wrap:balance;max-width:17ch}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:700;text-wrap:balance;max-width:22ch}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.dark{background:var(--navy);color:#f5f5f7}
+.dark .mute{color:#a1a1a6}
+.mute{color:var(--mute)}
+.lead{font-size:18px;max-width:60ch}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--navy) 96%,transparent);color:#fff;backdrop-filter:blur(6px)}
+nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 20px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px}
+.links{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto;font-size:15px}
+.links a{text-decoration:none;opacity:.85;padding:10px 0}
+.links a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;background:var(--yel);color:#161617;font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+.btn:focus-visible,.links a:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.hero .wrap{display:grid;gap:28px}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:end}
+.hero-top .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.plate{background:#0a0a0b;border-radius:14px;overflow:hidden;border:1px solid #2c2c2e;box-shadow:0 24px 60px -30px rgba(0,0,0,.6)}
+.sheethead{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #2c2c2e;background:#161617}
+.sheethead b{display:block;font:700 17px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#fff}
+.sheethead span{font-size:14px;color:#a1a1a6}
+.sheethead .meta{display:flex;gap:16px;flex-wrap:wrap}
+.sheethead .meta span{border-left:2px solid #f5c400;padding-left:8px}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px)}
+.views{border-right:1px solid #2c2c2e;padding:10px 14px 14px;display:flex;flex-direction:column}
+.views .fig.plan{flex:1 1 auto}
+.vlabel{font-size:13px;color:#a1a1a6;padding:6px 2px}
+.fig{position:relative;min-height:380px}
+.fig.plan{min-height:300px}
+.fig.prof{min-height:170px;border-top:1px dashed #2c2c2e}
+.stepper{list-style:none;margin:0;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #2c2c2e;background:#111113}
+.stepper button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #2c2c2e;background:transparent;color:#d2d2d7;font:600 14px Inter,sans-serif;cursor:pointer}
+.stepper button[aria-current=step]{background:#f5c400;border-color:#f5c400;color:#161617}
+.stepper button.done{border-color:#48484a;color:#fff}
+.stepper button:focus-visible,.demonav .btn:focus-visible,.report button:focus-visible,.report input:focus-visible{outline:3px solid #f5c400;outline-offset:2px}
+.demonav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid #2c2c2e;color:#a1a1a6;font-size:14px}
+.demonav .btn.ghost{color:#f5f5f7}
+.demonav .btn[disabled]{opacity:.4;cursor:default}
+.report h3{color:#fff;font-size:18px}
+.report p{font-size:15px;color:#d2d2d7}
+.report .why{border-left:3px solid #f5c400;padding:8px 12px;background:#161617;border-radius:0 8px 8px 0;font-size:14px;color:#e8e8ed}
+.ctl{display:grid;gap:8px}
+.ctl label{font-size:14px;color:#d2d2d7;display:flex;justify-content:space-between;gap:8px}
+.ctl output{font-weight:700;color:#fff;white-space:nowrap}
+input[type=range]{width:100%;accent-color:#f5c400;height:32px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.tog{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #2c2c2e;background:#161617;color:#f5f5f7;font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:#1d1d1f;border-color:#f5c400;color:#fff}
+.checks2{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px}
+.checks2 li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #2c2c2e;color:#86868b}
+.checks2 li.on{color:#f5f5f7}
+.bar{height:8px;border-radius:99px;background:#1d1d1f;overflow:hidden}
+.bar i{display:block;height:100%;background:#f5c400;width:0;transition:width .2s}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cmp div{background:#161617;border:1px solid #2c2c2e;border-radius:10px;padding:12px}
+.cmp b{display:block;font:700 26px/1.1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#f5c400}
+.cmp small{color:#a1a1a6;font-size:13px}
+.routes{width:100%;border-collapse:collapse;font-size:14px}
+.routes th,.routes td{padding:7px 4px;border-bottom:1px solid #2c2c2e;text-align:right;white-space:nowrap}
+.routes th:first-child,.routes td:first-child{text-align:left;white-space:normal}
+.routes th{color:#a1a1a6;font-weight:600}
+.routes td.best{color:#9ff0c4;font-weight:700}
+.report{padding:16px 18px;color:#f5f5f7;display:flex;flex-direction:column;gap:12px}
+.verdict p{font-size:14px;color:#d2d2d7;margin-top:8px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.pass{background:#1f6b49;color:#d9ffe9}
+.pill.rev{background:#7a5a00;color:#fff3c4}
+.pill.flag{background:#8a2f1c;color:#ffe1d6}
+.pill.mod{background:#f5c400;color:#161617;font-size:14px}
+.report table{width:100%;border-collapse:collapse;font-size:14px}
+.report td{padding:8px 0;border-bottom:1px solid #2c2c2e;vertical-align:top}
+.report td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+.report td small{display:block;color:#86868b;font-size:13px}
+.refs{font-size:13px;color:#86868b;margin-top:auto}
+@media(max-width:900px){.sheet{grid-template-columns:minmax(0,1fr)}.views{border-right:0;border-bottom:1px solid #2c2c2e}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 16px;font-size:14px;color:#d2d2d7;border-top:1px solid #2c2c2e}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.dark .card{background:var(--navy2);border-color:#2c2c2e}
+.card p{margin-top:8px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--yel);color:#161617;margin-bottom:12px}
+.tag.soon{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.8}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.steps li:first-child{border-top:1px solid var(--line)}
+.num{width:40px;height:40px;border-radius:8px;background:var(--navy);color:var(--yel);display:grid;place-items:center;font:700 18px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}
+.checks{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.checks li{padding-left:30px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:10px;border-left:3px solid var(--yel);border-bottom:3px solid var(--yel);transform:rotate(-45deg)}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.who h3{margin-bottom:6px}
+.status{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center}
+.contact{background:var(--yel);color:#161617}
+.contact .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.contact .btn{background:#161617;color:#fff}
+.mail{font-weight:600;overflow-wrap:anywhere}
+footer{background:#000000;color:#a1a1a6;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+@media(max-width:900px){.hero-top,.split,.status{grid-template-columns:minmax(0,1fr)}.grid3,.who{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.links{display:none}.fig.plan{min-height:240px}.fig.prof{min-height:150px}.lead{font-size:17px}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.stat b{display:block;font:700 clamp(36px,5vw,56px)/1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:var(--yel);letter-spacing:-.02em}
+.stat p{margin-top:8px}
+.src{font-size:13px;margin-top:18px}
+.tline{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;border-top:2px solid #f5c400}
+.tline li{padding-top:14px;position:relative}
+.tline li::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:#f5c400}
+.tline b{display:block;color:#fff;font:700 18px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}
+.tline span{color:#a1a1a6;font-size:15px}
+@media(max-width:900px){.tline{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.stats{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pulse{animation:none!important}}
+@keyframes pulse{0%{stroke-dashoffset:60}100%{stroke-dashoffset:0}}
+
+/* v3: single dark theme by choice. Layout: skyline hero, live demo, unit chart, exploded layer stack, report + race, vault diagram */
+:root,:root[data-theme]{color-scheme:dark;--bg:#000000;--ink:#f5f5f7;--mute:#a1a1a6;--line:#2c2c2e;--panel:#161617;--sky:#8fd3ff;--ok:#1f9d63;--bad:#e8553a}
+h2{font-size:clamp(30px,4.4vw,56px);max-width:18ch;color:#fff}
+.kicker{font:700 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--yel);margin-bottom:14px}
+.alt{background:var(--navy)}
+.hero2{position:relative;background:linear-gradient(180deg,#161617 0%,#1c1c1e 100%);overflow:hidden;padding:clamp(44px,7vw,96px) max(5vw,16px) 0}
+#topo{position:absolute;inset:0;width:100%;height:100%}
+.h2in{position:relative;display:grid;gap:22px}
+.hero2 h1{font-size:clamp(40px,7.4vw,92px);max-width:13ch;color:#fff}
+.hero2 h1 em{font-style:normal;color:var(--yel)}
+.hero2 .lead{color:#d2d2d7;max-width:46ch;font-size:clamp(17px,1.6vw,21px)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:start;gap:14px 48px;margin-top:8px}
+.hstats b{display:block;font:700 clamp(28px,4vw,48px)/1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.hstats span{font-size:14px;color:#a1a1a6}
+#skyline{position:relative;display:block;max-width:none;width:calc(100% + 2*max(5vw,16px));margin-inline:calc(-1*max(5vw,16px));height:clamp(170px,24vw,320px);margin-top:6px}
+.blink{animation:blink 3s infinite}@keyframes blink{50%{opacity:.25}}
+.unit{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:40px;align-items:center;margin-top:36px}
+.ucount b{font:700 clamp(64px,9vw,120px)/.9 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:var(--yel);font-variant-numeric:tabular-nums}
+.ucount span{font:700 28px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#fff;margin-left:6px}
+.ucount small{display:block;color:#a1a1a6;font-size:15px;margin-top:10px;min-height:3em}
+.dots{display:flex;flex-wrap:wrap;gap:var(--g,5px)}
+.dots i{width:var(--d,14px);height:var(--d,14px);border-radius:50%;background:#f5c400;transition:background .25s}
+.dots i.pk{background:#8fd3ff}
+.dots.run i{background:#2c2c2e}.dots.run i.on{background:#f5c400}.dots.run i.pk.on{background:#8fd3ff}
+.ulegend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px;color:#d2d2d7}
+.ulegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:48px;position:relative}
+.road::before{content:"";position:absolute;top:9px;left:9px;right:0;height:3px;background:linear-gradient(90deg,#f5c400 50%,#2c2c2e 50%)}
+.node{position:relative;padding-top:34px}
+.node::before{content:"";position:absolute;top:0;left:0;width:21px;height:21px;border-radius:50%;background:#161617;border:3px solid #2c2c2e}
+.node.done::before{background:#f5c400;border-color:#f5c400}
+.node.now::before{border-color:#f5c400;animation:ping 2s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(245,196,0,.5)}100%{box-shadow:0 0 0 14px rgba(245,196,0,0)}}
+.node b{display:block;color:#fff;font:700 18px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}.node span{color:#a1a1a6;font-size:15px}.node em{font-style:normal;color:var(--yel);font-weight:600}
+.src{font-size:13px;margin-top:22px;color:var(--mute)}
+.howgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;margin-top:24px}
+.isowrap{height:500px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:radial-gradient(closest-side,#1d1d1f,transparent)}
+.iso{--s:300px;--gap:60px;width:var(--s);height:var(--s);position:relative;transform:rotateX(57deg) rotateZ(-42deg);transform-style:preserve-3d}
+.iso.flat{--gap:9px}
+.pl{position:absolute;inset:0;border-radius:12px;background:rgba(29,29,31,.8);border:1.5px solid #3a3a3c;transform:translateZ(calc((var(--i) - 2)*var(--gap)));transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .4s,border-color .4s,box-shadow .4s,background .4s;opacity:.5}
+.pl svg{position:absolute;inset:0;width:100%;height:100%}
+.pl.on,.iso.flat .pl{opacity:1}
+.pl.on{border-color:var(--yel);box-shadow:0 0 34px rgba(245,196,0,.35)}
+.iso.flat .pl{background:transparent;border-color:transparent}.iso.flat .pl[data-k="0"]{background:rgba(29,29,31,.92);border-color:var(--yel)}
+.isteps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.isteps button{width:100%;display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.isteps i{width:16px;height:16px;border-radius:4px;grid-row:span 2}
+.isteps b{font:700 17px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}
+.isteps span{color:var(--mute);font-size:14px;grid-column:2}
+.isteps button[aria-pressed=true]{background:#1d1d1f;border-color:var(--yel)}
+.isteps button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.outgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:36px}
+.paper{background:#fff;color:#1d1d1f;border-radius:10px;overflow:hidden;transform:rotate(-1.5deg);box-shadow:0 30px 70px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1)}
+.phead{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:14px 18px;background:#161617;color:#fff}
+.phead svg{width:34px;height:34px;flex:none}.phead div{flex:1 1 150px}.phead b{display:block;font:700 17px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}.phead span{font-size:13px;color:#a1a1a6}.phead .pill{color:#161617}
+.pmap{display:block;width:100%;height:auto;background:#f5f5f7}
+.prow{list-style:none;margin:0;padding:6px 18px}
+.prow li{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #e8e8ed;font-size:15px}
+.prow em{font-style:normal}.prow b{font-variant-numeric:tabular-nums}.prow .pill{text-align:center}
+.pfoot{display:flex;gap:8px;padding:12px 18px 16px}.pfoot span{font:600 13px Inter,sans-serif;padding:5px 12px;border-radius:6px;background:#161617;color:#fff}
+.bigshift{font:700 clamp(34px,5vw,64px)/1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#fff;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.bigshift s{color:#86868b;text-decoration-color:var(--bad);text-decoration-thickness:4px}.bigshift em{font-style:normal;color:var(--yel)}
+.race{margin-top:26px;display:grid;gap:14px}
+.rrow{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;align-items:center;font-weight:600}
+.rtrack{height:20px;background:#0a0a0b;border-radius:99px;overflow:hidden}
+.rbar{display:block;height:100%;border-radius:99px}
+.rbar.slow{background:var(--bad);width:100%;transition:width 3.2s linear}.rbar.fast{background:var(--ok);width:1.5%;min-width:14px;transition:width .35s ease-out}
+.rst .rbar{width:0;min-width:0;transition:none}
+.ticks{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;font-size:18px}
+.ticks li{display:flex;gap:12px;align-items:center}
+.ticks li::before{content:"✓";display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#f5c400;color:#161617;font-weight:700}
+.vault{width:100%;height:auto}
+.flowline{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.wcard{border-radius:14px;padding:26px;background:#1d1d1f;border:1px solid #2c2c2e;border-top:5px solid var(--yel);color:var(--ink)}
+.wcard svg{width:56px;height:56px;margin-bottom:14px}.wcard p{color:#d2d2d7;margin-top:6px}
+.pilot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.pilotsteps{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.pilotsteps li{display:flex;gap:16px;align-items:center;background:#1d1d1f;border:1px solid #2c2c2e;border-radius:12px;padding:16px 18px;font-size:17px}
+.pilotsteps b{flex:none;width:40px;height:40px;border-radius:50%;background:#f5c400;color:#161617;display:grid;place-items:center;font:700 18px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}
+.contact h2{color:#161617}
+@media(max-width:900px){.howgrid,.outgrid,.pilot{grid-template-columns:minmax(0,1fr)}.isowrap{height:400px}.iso{--s:210px;--gap:46px}.who{grid-template-columns:minmax(0,1fr)}.paper{transform:none}}
+@media(max-width:700px){.unit{grid-template-columns:minmax(0,1fr)}.dots{--d:9px;--g:3px}.hstats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.road{grid-template-columns:minmax(0,1fr);gap:22px}.road::before{display:none}.prow li{grid-template-columns:minmax(0,1fr) auto 64px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.rbar,.pl{transition:none}.flowline,.node.now::before,.blink{animation:none}}
+
+.cmpbar{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center;margin-top:30px}
+.seg2{display:flex;border:1px solid #2c2c2e;border-radius:10px;overflow:hidden}
+.seg2 button{min-height:46px;padding:0 18px;border:0;background:transparent;color:#d2d2d7;font:600 15px Inter,sans-serif;cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--yel);color:#161617}
+.seg2 button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.cclock{margin-left:auto;text-align:right}
+.cclock b{display:block;font:700 clamp(30px,4.4vw,52px)/1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:var(--bad);font-variant-numeric:tabular-nums;transition:color .4s}
+.cclock.g b{color:#4fd198}
+.cclock span{font-size:14px;color:var(--mute)}
+.mxscroll{overflow-x:auto;margin-top:22px;padding-bottom:6px}
+.mx{display:grid;grid-template-columns:96px repeat(6,minmax(112px,1fr));column-gap:14px;row-gap:0;min-width:820px;transition:column-gap .7s cubic-bezier(.2,.8,.2,1),row-gap .7s cubic-bezier(.2,.8,.2,1)}
+.mx.gc{column-gap:0;row-gap:14px}
+.mx .rl{display:flex;align-items:center;font:700 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mx .c{position:relative;background:#1d1d1f;border:0 solid #2c2c2e;border-inline-width:1.5px;padding:14px 12px;min-height:74px;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:14px;color:#e8e8ed;transition:background .5s,border-color .4s,opacity .4s,border-radius .6s}
+.mx .c b{font:700 15px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;color:#fff}
+.mx .c svg{width:26px;height:26px}
+.mx .c[data-r="0"]{border-top-width:1.5px;border-radius:12px 12px 0 0}
+.mx .c[data-r="2"]{border-bottom-width:1.5px;border-radius:0 0 12px 12px}
+.mx .c[data-r="1"]::before,.mx .c[data-r="2"]::before{content:"";position:absolute;top:0;left:12px;right:12px;border-top:1px dashed #2c2c2e}
+.mx:not(.gc) .c[data-r="0"]:not([data-c="5"])::after{content:"";position:absolute;right:-16px;top:50%;width:14px;border-top:2.5px dotted var(--bad)}
+.mx .c.act{background:#2c2c2e;border-color:var(--yel)}
+.mx .c.dim{opacity:.35}
+.mx.gc .c{border-inline-width:0;border-block-width:1.5px;border-radius:0}
+.mx.gc .c::before{display:none}
+.mx.gc .c[data-c="0"]{border-left-width:1.5px;border-radius:12px 0 0 12px}
+.mx.gc .c[data-c="5"]{border-right-width:1.5px;border-radius:0 12px 12px 0}
+.mx.gc .c[data-r="1"]{background:rgba(245,196,0,.14);border-color:#b38f00}
+.mx.gc .c[data-r="2"]{background:rgba(47,111,214,.22);border-color:#2f6fd6}
+.mx.gc .c.lit[data-r="0"]{background:#2c2c2e;border-color:#fff}
+.mx.gc .c.lit[data-r="1"]{background:rgba(245,196,0,.42);border-color:var(--yel)}
+.mx.gc .c.lit[data-r="2"]{background:rgba(47,111,214,.6);border-color:#8fd3ff}
+.clog{min-height:1.6em;margin-top:16px;font:600 18px Inter,sans-serif;color:#fff}
+.csum{grid-template-columns:repeat(3,minmax(0,1fr));font-size:16px;margin-top:18px}
+@media(max-width:900px){.csum{grid-template-columns:minmax(0,1fr)}.cclock{margin-left:0;text-align:left;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.mx,.mx .c{transition:none}}
+
+/* v4: one neutral system. Black ground, graphite tiles, white type, one yellow accent. One radius (28 tiles, pill controls), hairlines only. */
+:root,:root[data-theme]{--bg:#000;--ink:#f5f5f7;--mute:#a1a1a6;--line:#2c2c2e;--panel:#161617;--navy:#161617;--tile:#161617;--r:28px}
+body{background:#000;color:var(--ink);font-size:17px;line-height:1.47;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.025em;font-weight:700}
+h2{font-size:clamp(32px,5vw,64px);line-height:1.06;max-width:16ch}
+.band{padding-block:clamp(72px,10vw,140px)}
+.alt{background:#000}
+.band>.wrap>.kicker,.band>.wrap>h2,.band>.wrap>.lead,.shead{text-align:center;margin-inline:auto}
+.shead h2{margin-inline:auto}
+.kicker{font:600 15px/1.2 -apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--yel);margin-bottom:10px}
+.lead{font-size:clamp(19px,2vw,24px);line-height:1.35;color:var(--mute);max-width:34em;font-weight:400}
+.mute{color:var(--mute)}
+.src{text-align:center;color:#6e6e73;font-size:12px;margin-top:28px}
+nav{background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav .wrap{padding:8px max(5vw,16px);max-width:1080px;gap:12px}
+.brand{font:600 17px -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif}.brand svg{width:26px;height:26px}
+.links{font-size:13px;gap:26px;margin-inline:auto}.links a{opacity:.8;padding:8px 0}.links a:hover{opacity:1;text-decoration:none}
+.btn{border-radius:980px;min-height:44px;padding:0 22px;font-size:17px;font-weight:500;transition:transform .2s,filter .2s}
+.btn:hover{transform:scale(1.03)}
+nav .btn{min-height:32px;font-size:13px;padding:0 14px}
+.tlink{display:inline-flex;align-items:center;min-height:44px;color:var(--yel);text-decoration:none;font-size:17px}.tlink:hover{text-decoration:underline}
+.hero2{background:linear-gradient(180deg,#000 0%,#000 45%,#1c1c1e 100%);text-align:center;padding-top:clamp(64px,9vw,128px)}
+.h2in{justify-items:center;gap:18px}
+.hero2 h1{font-size:clamp(44px,8.4vw,104px);line-height:1.02;letter-spacing:-.035em;max-width:12ch}
+.hero2 .lead{color:var(--mute);max-width:30em}
+.ctas{justify-content:center;gap:22px;align-items:center}
+.hstats{justify-content:center;gap:14px 72px;margin-top:28px;text-align:center}
+.hstats b{font-weight:600;font-size:clamp(28px,4vw,48px)}.hstats span{color:#86868b;font-size:14px}
+.plate{border-radius:var(--r);border:1px solid var(--line);box-shadow:none;background:#0a0a0b}
+.sheethead,.stepper{background:#161617;border-color:var(--line)}
+.fig.prof{border-top:1px solid var(--line)}
+.stepper button{border:0;background:#2c2c2e;color:#d2d2d7;font-weight:500}
+.report .why{border-left:0;border-radius:14px;background:#1d1d1f;padding:12px 14px}
+.seg button,.tog{border-radius:980px;border:0;background:#2c2c2e}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:#f5f5f7;color:#1d1d1f}
+.cmp div{border:0;border-radius:18px;background:#1d1d1f}
+.demonav .btn.ghost{box-shadow:none;background:#2c2c2e}
+.cmpbar{justify-content:center;margin-top:44px;gap:14px}
+.seg2{border:0;background:#1d1d1f;border-radius:980px;padding:4px}
+.seg2 button{border-radius:980px;min-height:40px;font-weight:500;color:#d2d2d7}
+.seg2 button[aria-pressed=true]{background:#f5f5f7;color:#1d1d1f}
+.cclock{margin:0;flex-basis:100%;text-align:center;order:-1}
+.cclock b{color:#86868b;font-weight:700;font-size:clamp(44px,7vw,88px);letter-spacing:-.03em}.cclock.g b{color:var(--yel)}
+.cclock span{font-size:17px}
+.mx{column-gap:12px}.mx.gc{row-gap:12px}
+.mx .rl{font:500 13px -apple-system,BlinkMacSystemFont,SF Pro Text,Inter,sans-serif;letter-spacing:0;text-transform:none;color:#86868b}
+.mx .c,.mx.gc .c{border-width:0!important;background:#161617;padding:16px 16px;color:#a1a1a6}
+.mx .c b{font-weight:600;font-size:17px}
+.mx .c[data-r="0"]{border-radius:22px 22px 0 0}.mx .c[data-r="2"]{border-radius:0 0 22px 22px}
+.mx .c::before,.mx .c::after{display:none!important}
+.mx .c.act{background:#2c2c2e;color:#f5f5f7}
+.mx.gc .c{border-radius:0}.mx.gc .c[data-c="0"]{border-radius:22px 0 0 22px}.mx.gc .c[data-c="5"]{border-radius:0 22px 22px 0}
+.mx.gc .c[data-r="1"]{background:#1d1d1f}.mx.gc .c[data-r="2"]{background:#1d1d1f}
+.mx.gc .c.lit[data-r="0"],.mx.gc .c.lit[data-r="1"],.mx.gc .c.lit[data-r="2"]{background:var(--yel);color:#1d1d1f}
+.mx.gc .c.lit b{color:#1d1d1f}.mx.gc .c.lit svg *{fill:#1d1d1f}
+.clog{text-align:center;font-weight:500;font-size:21px;margin-top:28px}
+.csum{justify-items:center;margin-top:22px;color:var(--mute)}
+.ticks{font-size:19px}.ticks li::before{width:26px;height:26px;font-size:14px}
+.unit{background:var(--tile);border-radius:var(--r);padding:clamp(24px,4vw,56px);margin-top:48px}
+.ucount b{font-weight:700;letter-spacing:-.04em}.ucount span{font-weight:600}
+.dots i.pk{background:#f5f5f7}.dots.run i{background:#2c2c2e}.dots.run i.pk.on{background:#f5f5f7}
+.ulegend{justify-content:center;color:#86868b;margin-top:22px}
+.road{max-width:980px;margin-inline:auto;margin-top:64px}
+.road::before{height:2px;background:linear-gradient(90deg,#f5c400 50%,#2c2c2e 50%)}
+.node::before{background:#000;border-width:2px;border-color:#48484a}.node b{font-weight:600}
+.howgrid{margin-top:48px;gap:20px;align-items:stretch}
+.isowrap{background:var(--tile);border-radius:var(--r);height:auto;min-height:480px}
+.pl{border:1px solid #3a3a3c;border-radius:18px}
+.pl.on{box-shadow:0 0 40px rgba(245,196,0,.28)}
+.isteps{background:var(--tile);border-radius:var(--r);padding:14px;align-content:center}
+.isteps button{border:0;border-radius:18px;padding:14px 16px}
+.isteps button[aria-pressed=true]{background:#2c2c2e}
+.isteps i{border-radius:50%}
+.isteps b{font-weight:600}
+.outgrid{margin-top:56px}
+.paper{border-radius:22px;transform:none;box-shadow:0 40px 80px -30px rgba(255,255,255,.12)}
+.pfoot span{border-radius:980px}
+.bigshift{font-weight:700;letter-spacing:-.03em}.bigshift s{color:#48484a;text-decoration-color:#86868b;text-decoration-thickness:3px}
+.rtrack{background:#1d1d1f;height:14px}.rbar.slow{background:#48484a}.rbar.fast{background:var(--yel)}
+#race .src,#race .kicker{text-align:left}
+#local .wrap,.pilot{background:var(--tile);border-radius:var(--r);padding:clamp(28px,5vw,72px)}
+#local h2,.pilot h2{font-size:clamp(30px,3.6vw,48px);max-width:14ch}
+.who{margin-top:48px}
+.wcard{border:0;border-radius:var(--r);background:var(--tile);padding:32px}.wcard h3{font-size:24px;font-weight:600}.wcard p{color:var(--mute)}
+.pilotsteps li{border:0;border-radius:18px;background:#1d1d1f}
+.pilotsteps b{font-weight:600}
+.cta{text-align:center}.cta .wrap{display:grid;justify-items:center;gap:18px}.cta h2{max-width:14ch}
+footer{background:#000;color:#6e6e73;font-size:12px;border-top:1px solid #1d1d1f}
+.js .rv{opacity:0;transform:translateY(28px)}
+.js .rv.in{opacity:1;transform:none;transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:900px){.isowrap{min-height:400px}.cclock{text-align:center}}
+@media(max-width:700px){.hstats{gap:12px}.road{margin-top:44px}}
+@media(prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none}.btn:hover{transform:none}}
+
+.lidar{background:var(--tile);border-radius:var(--r);padding:clamp(12px,2vw,24px);margin-top:48px}
+#pc{width:100%;height:clamp(300px,46vw,540px);display:block;touch-action:pan-y;cursor:grab}
+.lctl{display:flex;gap:14px;align-items:center;justify-content:center;max-width:520px;margin:6px auto 0;color:var(--mute);font-size:14px;white-space:nowrap}
+.lctl input{flex:1}
+
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:40px}
+.vcol{background:var(--tile);border-radius:var(--r);padding:clamp(22px,3vw,36px);display:grid;gap:18px;align-content:start}
+.vcol h3{font-size:24px;font-weight:600;color:#86868b}.vcol.new h3{color:var(--yel)}
+.vcol p{color:var(--mute);font-size:17px}
+.chain{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:c}
+.chain li{counter-increment:c;display:flex;gap:14px;align-items:center;background:#1d1d1f;border-radius:14px;padding:12px 14px;font-size:17px}
+.chain li::before{content:counter(c);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#3a3a3c;color:#f5f5f7;font-weight:600;font-size:14px}
+.vcol.new .chain li::before{background:var(--yel);color:#1d1d1f}
+.manifesto{text-align:center;font-size:clamp(26px,3.6vw,46px);line-height:1.12;font-weight:700;letter-spacing:-.025em;color:#fff;margin-top:64px}
+.manifesto em{font-style:normal;color:#86868b}
+.appflow{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.appflow li{background:var(--tile);border-radius:var(--r);padding:26px;display:grid;gap:6px;justify-items:start}
+.appflow b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--yel);color:#1d1d1f;font-weight:600;margin-bottom:10px}
+.appflow span{font-size:21px;font-weight:600;color:#fff}.appflow small{color:var(--mute);font-size:14px}
+.srcs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:28px}
+.srcs span{padding:8px 16px;border-radius:980px;background:#1d1d1f;color:#d2d2d7;font-size:14px}
+@media(max-width:900px){.vs{grid-template-columns:minmax(0,1fr)}.appflow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.appflow{grid-template-columns:minmax(0,1fr)}}
+
+/* v7 */
+#pbar{position:fixed;top:0;left:0;height:2px;width:0;background:var(--yel);z-index:60}
+.links a.cur{opacity:1;color:var(--yel)}
+.mx .rl{grid-row:calc(var(--r) + 1);grid-column:1}
+.mx .c{grid-row:calc(var(--r) + 1);grid-column:calc(var(--c) + 2)}
+@media(max-width:760px){
+ .mxscroll{overflow:visible}
+ .mx{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0;row-gap:8px}
+ .mx.gc{column-gap:8px;row-gap:0}
+ .mx .rl{grid-row:1;grid-column:calc(var(--r) + 1);justify-content:center;padding-bottom:4px}
+ .mx .c{grid-row:calc(var(--c) + 2);grid-column:calc(var(--r) + 1);min-height:66px;padding:10px;font-size:13px}
+ .mx .c b{font-size:14px}.mx .c svg{width:20px;height:20px}
+ .mx:not(.gc) .c[data-r="0"]{border-radius:16px 0 0 16px}.mx:not(.gc) .c[data-r="1"]{border-radius:0}.mx:not(.gc) .c[data-r="2"]{border-radius:0 16px 16px 0}
+ .mx.gc .c[data-c]{border-radius:0}.mx.gc .c[data-c="0"]{border-radius:16px 16px 0 0}.mx.gc .c[data-c="5"]{border-radius:0 0 16px 16px}
+}
+.shot{margin-top:48px;border-radius:var(--r);background:var(--tile);overflow:hidden;box-shadow:0 60px 120px -60px rgba(245,196,0,.25),0 0 0 1px #2c2c2e}
+.shotbar{display:flex;align-items:center;gap:7px;padding:12px 16px;background:#1d1d1f;font-size:13px;color:#86868b}
+.shotbar i{width:11px;height:11px;border-radius:50%;background:#3a3a3c}.shotbar span{margin-left:10px}
+.shotbody{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#shotmap{width:100%;height:100%;min-height:300px;display:block;max-width:none}
+.shotside{padding:16px;display:grid;gap:10px;align-content:start;background:#0a0a0b}
+.scard{background:#1d1d1f;border-radius:14px;padding:12px 14px;display:grid;gap:4px;border:1.5px solid transparent;text-align:left}
+.scard.on{border-color:var(--yel)}
+.scard>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scard b{font-weight:600;font-size:15px;color:#fff}.scard b i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+.scard p{font-size:13px;color:var(--mute)}.scard em{font-style:normal;font-size:12px;font-weight:600;color:var(--yel)}
+.sprof{width:100%;height:auto;background:#1d1d1f;border-radius:14px}
+.faq{max-width:820px;margin:44px auto 0;display:grid;gap:10px}
+.faq details{background:var(--tile);border-radius:18px;padding:0 22px}
+.faq summary{list-style:none;cursor:pointer;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:19px;font-weight:600;color:#fff}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:26px;font-weight:400;color:var(--yel);transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq summary:focus-visible{outline:2px solid var(--yel);outline-offset:4px;border-radius:8px}
+.faq p{color:var(--mute);font-size:17px;padding-bottom:22px;max-width:60ch}
+.fgrid{display:grid;gap:12px;justify-items:center;text-align:center}
+.flinks{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center}.flinks a{color:#a1a1a6;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}.flinks a:hover{color:#fff}
+@media(max-width:800px){.shotbody{grid-template-columns:minmax(0,1fr)}#shotmap{min-height:240px}}
+
+/* v8 funders */
+.statusgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:48px}
+.stile{background:var(--tile);border-radius:var(--r);padding:26px;display:grid;gap:8px;align-content:start}
+.stile h3{font-size:22px;font-weight:600;color:#fff}.stile p{color:var(--mute)}
+.dot{width:12px;height:12px;border-radius:50%;margin-bottom:8px}.dot.live{background:#30d158;box-shadow:0 0 0 5px rgba(48,209,88,.18)}.dot.next{background:var(--yel);box-shadow:0 0 0 5px rgba(245,196,0,.18)}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:48px}
+.mtile{background:var(--tile);border-radius:var(--r);padding:28px;display:grid;gap:6px;align-content:end;min-height:190px}
+.mtile.big{grid-row:span 2;background:var(--yel);color:#1d1d1f}
+.mtile b{font:700 clamp(36px,4.6vw,60px)/1 -apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif;letter-spacing:-.03em;color:#fff}
+.mtile.big b{font-size:clamp(52px,7.5vw,104px);color:#1d1d1f}
+.mtile span{font-size:19px;color:#d2d2d7}.mtile.big span{color:#1d1d1f;font-weight:500;font-size:22px}
+.mtile small{font-size:13px;color:#86868b}.mtile.big small{color:#4a3c00}
+.mtile:nth-child(4){grid-column:span 2}
+.edgewrap{overflow-x:auto;margin-top:48px;background:var(--tile);border-radius:var(--r);padding:8px 8px 14px}
+.edge{width:100%;min-width:680px;border-collapse:collapse;font-size:16px}
+.edge th{font-weight:500;color:#a1a1a6;font-size:14px;padding:16px 10px;text-align:center}
+.edge td{padding:14px 10px;border-top:1px solid #2c2c2e;text-align:center;color:#6e6e73;font-size:18px}
+.edge td:first-child{text-align:left;color:#f5f5f7;font-size:16px;padding-left:18px}
+.edge .y{color:#f5f5f7}.edge .h{color:#a1a1a6}
+.edge .us{background:rgba(245,196,0,.1);color:var(--yel)}.edge th.us{color:var(--yel);font-weight:700;border-radius:14px 14px 0 0}.edge tr:last-child td.us{border-radius:0 0 14px 14px}
+.phases{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.phases li{background:var(--tile);border-radius:var(--r);padding:26px;display:grid;gap:8px;align-content:start;border-top:3px solid #3a3a3c}
+.phases li.done{border-top-color:var(--yel)}
+.phases span{font-size:13px;font-weight:600;color:var(--yel)}.phases h3{font-size:24px;font-weight:600;color:#fff}.phases p{color:var(--mute)}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.plain{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.plain li{background:#1d1d1f;border-radius:14px;padding:14px 16px;color:var(--mute);font-size:16px}
+.plain b{display:block;color:#fff;font-weight:600;font-size:17px}
+.creds{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.creds li{background:#1d1d1f;border-radius:14px;padding:16px 18px;display:grid;gap:2px}
+.creds b{color:#fff;font-weight:600;font-size:18px}.creds span{color:var(--mute)}
+@media(max-width:900px){.statusgrid,.phases{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:minmax(0,1fr)}.mtile.big{grid-row:auto}.mtile:nth-child(4){grid-column:auto}.mtile{min-height:0}.twocol{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.statusgrid,.phases{grid-template-columns:minmax(0,1fr)}}
+
+/* v9 */
+.statusgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.twoprod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:48px}
+.ptile{background:var(--tile);border-radius:var(--r);padding:clamp(24px,3.4vw,44px);display:grid;gap:14px;align-content:start;text-decoration:none;color:var(--ink);transition:transform .3s,background .3s}
+.ptile:hover{transform:translateY(-4px);background:#1d1d1f;text-decoration:none}
+.ptile h3{font-size:clamp(28px,3.4vw,40px);font-weight:700;color:#fff;letter-spacing:-.03em}
+.ptile p{color:var(--mute);font-size:19px}
+.ptile ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:#d2d2d7}
+.ptile li{padding-left:22px;position:relative}.ptile li::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--yel)}
+.ptag{justify-self:start;font-size:13px;font-weight:600;padding:5px 12px;border-radius:980px}
+.ptag.live{background:rgba(48,209,88,.16);color:#30d158}.ptag.dev{background:rgba(245,196,0,.16);color:var(--yel)}
+.plink{color:var(--yel);font-size:17px;margin-top:6px}
+.plug{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(16px,4vw,56px);align-items:center;margin-top:48px}
+.pcol{display:grid;gap:10px;position:relative}
+.pcol small{color:#86868b;font-size:13px;font-weight:600;margin-bottom:2px}
+.pcol>span{background:var(--tile);border-radius:14px;padding:14px 18px;color:#d2d2d7;font-size:16px;position:relative}
+.pcol>span b{display:block;color:#fff;font-weight:600;font-size:17px}
+.pcol>span::after{content:"";position:absolute;top:50%;right:calc(-1*clamp(16px,4vw,56px));width:clamp(16px,4vw,56px);height:2px;background:linear-gradient(90deg,#3a3a3c,var(--yel))}
+.pcol.out>span::after{right:auto;left:calc(-1*clamp(16px,4vw,56px));background:linear-gradient(90deg,var(--yel),#3a3a3c)}
+.phub{display:grid;justify-items:center;gap:8px;background:var(--tile);border-radius:var(--r);padding:32px 28px;box-shadow:0 0 0 2px var(--yel),0 0 80px -20px rgba(245,196,0,.5);position:relative;z-index:1}
+.phub svg{width:56px;height:56px}.phub b{font-size:22px;font-weight:700;color:#fff}.phub em{font-style:normal;color:var(--mute);font-size:14px}
+@media(max-width:900px){.statusgrid.three,.twoprod{grid-template-columns:minmax(0,1fr)}.plug{grid-template-columns:minmax(0,1fr);gap:22px}.pcol>span::after{display:none}}
+</style>
+</head>
+<body>
+<div id="pbar" aria-hidden="true"></div>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="GridCourse home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1d1f"/><path d="M8 29h8v-8h8v-8h8" fill="none" stroke="#f5c400" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="8" cy="29" r="3" fill="#fff"/><circle cx="32" cy="13" r="3" fill="#fff"/></svg>GridCourse</a>
+    <div class="links"><a href="#problem">The problem</a><a href="#try">Demo</a><a href="#products">Products</a><a href="#how">How it works</a><a href="#plugs">Integrations</a><a href="#local">Security</a><a href="#funders">Funders</a></div>
+    <a class="btn" href="#contact">Request a demo</a>
+  </div>
+</nav>
+
+<header class="hero2" id="top">
+  <canvas id="topo" aria-hidden="true"></canvas>
+  <div class="wrap h2in">
+    <p class="kicker" style="margin:0">Interconnection screening for utilities</p>
+    <h1>Screen every load request <em>in one pass.</em></h1>
+    <p class="lead">Electrical + siting screen for every new load, from a home to a data center. Weeks of GIS work, down to minutes.</p>
+    <div class="ctas"><a class="btn" href="#try">Try the demo</a><a class="tlink" href="#contact">Request a pilot ›</a></div>
+    <div class="hstats">
+      <div><b>~474</b><span>GW in ERCOT's large-load queue</span></div>
+      <div><b>5.2&times;</b><span>the Texas record peak</span></div>
+      <div><b id="cd">125</b><span>days to Batch Zero results</span></div>
+    </div>
+  </div>
+  <svg id="skyline" role="img" aria-label="A transmission line carrying power from a substation across hills to a data center."></svg>
+</header>
+
+<section class="band" id="problem">
+  <div class="wrap">
+    <p class="kicker">The problem</p>
+    <h2 style="max-width:none">Six teams. Six datasets.<br>One slow answer.</h2>
+    <p class="lead mute" style="margin-top:14px">Standards and data are scattered across teams, so nobody can move to a quick plan. GridCourse compiles the data and the logic, so the decision comes faster.</p>
+    <div class="cmpbar">
+      <div class="seg2" role="group" aria-label="Choose a process"><button id="mT" aria-pressed="true">Today</button><button id="mG" aria-pressed="false">With GridCourse</button></div>
+      <button class="btn" id="cplay">&#9654; Play</button>
+      <div class="cclock"><b id="cnum">45&ndash;90 days</b><span id="ccap">to a first answer</span></div>
+    </div>
+    <div class="mxscroll"><div class="mx" id="mx"></div></div>
+    <p class="clog" id="clog" aria-live="polite"></p>
+    <ul class="ticks csum" id="csum"></ul>
+    <p class="src">Team split is illustrative. 45&ndash;90 days: a large Texas utility's published study and contract guidance. *Minutes is a design target. People still make the decision.</p>
+  </div>
+</section>
+
+<section class="band alt" id="try">
+  <div class="wrap" style="display:grid;gap:24px">
+    <div class="shead"><p class="kicker">Live demo</p><h2>Run a screening yourself.</h2></div>
+    <figure class="plate" id="demo" style="margin:0">
+      <div class="sheethead">
+        <div><b>Interactive demo: screen a large-load request</b><span id="subtitle">200 MW data center · 345 kV · sample site TX-0417</span></div>
+        <div class="meta"><span>Sample data</span><span id="clock">Elapsed 0:00</span></div>
+      </div>
+      <ol class="stepper" id="stepper">
+        <li><button data-s="0">1 · Request</button></li>
+        <li><button data-s="1">2 · Data layers</button></li>
+        <li><button data-s="2">3 · Screen</button></li>
+        <li><button data-s="3">4 · Report</button></li>
+        <li><button data-s="4">5 · Decide</button></li>
+      </ol>
+      <div class="sheet">
+        <div class="views">
+          <div class="vlabel">Plan view</div>
+          <div class="fig plan"><svg id="plan" role="img" aria-label="Plan view of the candidate route, constraint layers and structures."></svg></div>
+          <div class="vlabel">Profile view · terrain from USGS 3DEP</div>
+          <div class="fig prof"><svg id="prof" role="img" aria-label="Profile view: ground line, conductor sag and minimum clearance envelope."></svg></div>
+        </div>
+        <aside class="report" id="panel" aria-live="polite"></aside>
+      </div>
+      <div class="demonav">
+        <button class="btn ghost" id="back">Back</button>
+        <span id="stepnote">Step 1 of 5</span>
+        <button class="btn" id="next">Next</button>
+      </div>
+      <figcaption class="legend">
+        <span><i style="background:#2f6fd6"></i>FEMA 100-yr flood zone</span>
+        <span><i style="background:#2e9e6a"></i>NWI wetland</span>
+        <span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px #86868b"></i>Parcel lines</span>
+        <span><i style="background:#f5c400"></i>Route A (direct)</span>
+        <span><i style="background:#8fd3ff"></i>Route B (north)</span>
+        <span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px #ff8a5c"></i>Clearance envelope</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="why">
+  <div class="wrap">
+    <p class="kicker">Why now</p>
+    <h2>The queue is 5&times; bigger than the grid.</h2>
+    <div class="unit" id="unit">
+      <div class="ucount"><b id="uc">~474</b><span>GW</span><small id="ul">asking to connect · ERCOT, Jun 2026</small></div>
+      <div class="dots" id="dots" role="img" aria-label="474 dots, one per gigawatt of large-load requests. The first 91 are blue: the Texas record peak demand."></div>
+    </div>
+    <div class="ulegend"><span><i style="background:#f5f5f7"></i>91 GW · the most Texas has ever used at once</span><span><i style="background:#f5c400"></i>1 dot = 1 GW asking to connect (~90% data centers)</span></div>
+    <div class="road">
+      <div class="node done"><b>Jun 18, 2026</b><span>PUC approves batch studies</span></div>
+      <div class="node now"><b>Apr 9, 2027</b><span>Batch Zero results · <em id="cd2">125 days</em></span></div>
+      <div class="node"><b>Summer 2027</b><span>Batch 1 opens</span></div>
+    </div>
+    <p class="src">Sources: ERCOT Senate testimony (Jul 2026) · EIA (Aug 2026) · PUC of Texas (Jun 2026)</p>
+  </div>
+</section>
+
+<section class="band" id="products">
+  <div class="wrap">
+    <p class="kicker">Two products, one platform</p>
+    <h2>From first request to field-checked design.</h2>
+    <div class="twoprod">
+      <a class="ptile" href="#try"><span class="ptag live">Running today</span><h3>GridCourse Screen</h3><p>Interconnection and large-load route screening. Electrical and siting checks in one pass.</p><ul><li>Flood, wetland, parcel and terrain checks</li><li>Structures, sag and clearance per span</li><li>Three routes compared in one report</li></ul><span class="plink">See the demo ›</span></a>
+      <a class="ptile" href="#lidar"><span class="ptag dev">In development</span><h3>GridCourse Twin</h3><p>Field LiDAR in, digital twin and engineering decisions out.</p><ul><li>Classifies ground, vegetation, wires and structures</li><li>Line ratings, uprates and clearance checks</li><li>Vegetation risk and structure inspection</li></ul><span class="plink">See the model ›</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="plugs">
+  <div class="wrap">
+    <p class="kicker">Works with what you have</p>
+    <h2 style="max-width:none">Plugs into the tools<br>your teams already use.</h2>
+    <p class="lead" style="margin-top:14px">GridCourse does the assembly, then hands off. Planners, line designers, environmental and right-of-way teams all start from the same answer.</p>
+    <div class="plug">
+      <div class="pcol"><small>Your data in</small><span>GIS layers</span><span>LiDAR point clouds</span><span>Asset and network data</span><span>Request spreadsheets</span></div>
+      <div class="phub"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1d1f"/><path d="M8 29h8v-8h8v-8h8" fill="none" stroke="#f5c400" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="8" cy="29" r="3" fill="#fff"/><circle cx="32" cy="13" r="3" fill="#fff"/></svg><b>GridCourse</b><em>Compile · check · decide</em></div>
+      <div class="pcol out"><small>Your tools out</small><span><b>PLS-CADD</b>Line design</span><span><b>PSS®E</b>Power-flow studies</span><span><b>PSCAD</b>Transient studies</span><span><b>GIS and reports</b>GeoJSON, CSV, PDF</span></div>
+    </div>
+    <p class="src">Today: GeoJSON, CSV and PDF exports. Direct handoffs to design and study tools are in development. Product names belong to their owners; no affiliation is implied.</p>
+  </div>
+</section>
+
+<section class="band alt" id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Every constraint, stacked on one map.</h2>
+    <div class="howgrid">
+      <div class="isowrap"><div class="iso" id="iso">
+        <div class="pl" style="--i:0" data-k="0"><svg viewBox="0 0 300 300"><g fill="none" stroke="#8e8e93" stroke-width="2"><path d="M-10 60C80 20 160 90 310 40"/><path d="M-10 110C90 70 180 150 310 95"/><path d="M-10 165C70 130 200 200 310 150"/><path d="M-10 220C100 180 190 260 310 205"/><path d="M-10 270C90 240 210 300 310 255"/></g></svg></div>
+        <div class="pl" style="--i:1" data-k="1"><svg viewBox="0 0 300 300"><path d="M40 300C50 200 140 190 160 240S175 300 175 300Z" fill="#2f6fd6" opacity=".8"/></svg></div>
+        <div class="pl" style="--i:2" data-k="2"><svg viewBox="0 0 300 300"><g fill="#2e9e6a" opacity=".85"><ellipse cx="140" cy="120" rx="34" ry="42"/><ellipse cx="200" cy="105" rx="14" ry="22"/><ellipse cx="240" cy="40" rx="9" ry="13"/></g></svg></div>
+        <div class="pl" style="--i:3" data-k="3"><svg viewBox="0 0 300 300"><g stroke="#aeaeb2" stroke-width="1.5"><path d="M60 0L66 300M125 0L118 300M185 0L192 300M245 0L240 300M0 75L300 82M0 150L300 143M0 225L300 232"/></g></svg></div>
+        <div class="pl" style="--i:4" data-k="4"><svg viewBox="0 0 300 300"><path d="M30 255H95V170H190V70H265" fill="none" stroke="#f5c400" stroke-width="6" stroke-linejoin="round"/><g fill="#fff"><rect x="57" y="249" width="12" height="12" rx="2"/><rect x="89" y="206" width="12" height="12" rx="2"/><rect x="136" y="164" width="12" height="12" rx="2"/><rect x="184" y="114" width="12" height="12" rx="2"/><rect x="221" y="64" width="12" height="12" rx="2"/></g><rect x="16" y="241" width="28" height="28" rx="4" fill="#1d1d1f" stroke="#f5c400" stroke-width="3"/><rect x="250" y="54" width="36" height="32" rx="4" fill="#fff"/></svg></div>
+      </div></div>
+      <ol class="isteps" id="isteps">
+        <li><button data-k="0"><i style="background:#8e8e93"></i><b>Terrain</b><span>USGS 3DEP LiDAR</span></button></li>
+        <li><button data-k="1"><i style="background:#2f6fd6"></i><b>Flood zones</b><span>FEMA NFHL</span></button></li>
+        <li><button data-k="2"><i style="background:#2e9e6a"></i><b>Wetlands</b><span>USFWS NWI</span></button></li>
+        <li><button data-k="3"><i style="background:#aeaeb2"></i><b>Parcels</b><span>County records</span></button></li>
+        <li><button data-k="4"><i style="background:#f5c400"></i><b>Route + structures</b><span>Sag and NESC clearance checked</span></button></li>
+        <li><button data-k="5"><i style="box-shadow:inset 0 0 0 3px #f5c400"></i><b>One answer</b><span>All layers, one report</span></button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="lidar">
+  <div class="wrap">
+    <p class="kicker">GridCourse Twin · in development</p>
+    <h2 style="max-width:none">From LiDAR scan<br>to digital twin.</h2>
+    <p class="lead" style="margin-top:14px">Load a point cloud. GridCourse classifies it and builds the terrain, structures and wires, ready for clearance checks. Screening and line design in one tool.</p>
+    <div class="lidar">
+      <canvas id="pc" role="img" aria-label="A LiDAR point cloud of a transmission corridor turning into a 3D model: terrain mesh, four lattice structures, conductors and a clearance measurement."></canvas>
+      <div class="lctl"><span>Point cloud</span><input type="range" id="pcs" min="0" max="100" value="55" aria-label="Blend from point cloud to 3D model"><span>3D model</span></div>
+      <div class="ulegend"><span><i style="background:#6e6e73"></i>Ground</span><span><i style="background:#2e9e6a"></i>Vegetation</span><span><i style="background:#f5f5f7"></i>Structures</span><span><i style="background:#f5c400"></i>Conductors</span></div>
+    </div>
+    <p class="src" style="margin-top:14px">Illustration on synthetic data. Drag to rotate.</p>
+    <div class="vs">
+      <div class="vcol"><h3>Today</h3><ol class="chain"><li>Fly the line</li><li>Hand the files to another team</li><li>Rebuild terrain and structures by hand</li><li>Check clearances</li><li>Redo it when the field changes</li></ol><p>Decisions rest on drawings that can be years old.</p></div>
+      <div class="vcol new"><h3>With GridCourse</h3><ol class="chain"><li>Fly the line</li><li>The model builds itself</li><li>Every span is checked</li></ol><p>Decisions rest on what was measured in the field.</p></div>
+    </div>
+    <div class="srcs" style="margin-top:44px"><span>Line ratings and uprates</span><span>Clearance checks</span><span>Vegetation risk</span><span>Structure inspection</span><span>Batch structure modeling</span></div>
+    <p class="manifesto">Field data should drive design decisions.<br><em>At every utility, everywhere.</em></p>
+  </div>
+</section>
+
+<section class="band" id="out">
+  <div class="wrap">
+    <p class="kicker">What you get</p>
+    <h2>One report per request.</h2>
+    <div class="outgrid">
+      <div class="paper" role="img" aria-label="Sample screening report for site TX-0417, Route A: moderate constraint, with pass, review and flag results.">
+        <div class="phead"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1d1f"/><path d="M8 29h8v-8h8v-8h8" fill="none" stroke="#f5c400" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="8" cy="29" r="3" fill="#fff"/><circle cx="32" cy="13" r="3" fill="#fff"/></svg><div><b>Screening report</b><span>Site TX-0417 · Route A · sample data</span></div><span class="pill mod">Moderate constraint</span></div>
+        <svg class="pmap" viewBox="0 0 400 130" aria-hidden="true"><path d="M50 130C60 80 130 78 150 105S160 130 160 130Z" fill="#2f6fd6" opacity=".45"/><ellipse cx="190" cy="52" rx="34" ry="18" fill="#2e9e6a" opacity=".5"/><ellipse cx="250" cy="44" rx="13" ry="9" fill="#2e9e6a" opacity=".5"/><g stroke="#d2d2d7"><path d="M80 0L86 130M160 0L152 130M240 0L247 130M320 0L315 130M0 65L400 60"/></g><path d="M30 104H115V70H245V28H365" fill="none" stroke="#f5c400" stroke-width="5" stroke-linejoin="round"/><path d="M30 104H115V70H245V28H365" fill="none" stroke="#161617" stroke-width="1.2" stroke-dasharray="1 14" stroke-linecap="round"/><rect x="19" y="93" width="22" height="22" rx="3" fill="#161617"/><rect x="352" y="16" width="28" height="24" rx="3" fill="#161617"/><g font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#161617"><circle cx="115" cy="88" r="9" fill="#f5c400"/><text x="115" y="92" text-anchor="middle">1</text><circle cx="190" cy="70" r="9" fill="#f5c400"/><text x="190" y="74" text-anchor="middle">2</text><circle cx="245" cy="48" r="9" fill="#f5c400"/><text x="245" y="52" text-anchor="middle">3</text></g></svg>
+        <ul class="prow">
+          <li><span>Min. ground clearance</span><b>32.4 ft</b><em class="pill pass">Pass</em></li>
+          <li><span>FEMA 100-yr flood</span><b>1 crossing</b><em class="pill rev">Review</em></li>
+          <li><span>NWI wetlands</span><b>2 crossings</b><em class="pill rev">Review</em></li>
+          <li><span>Parcels affected</span><b>8</b><em class="pill rev">Review</em></li>
+          <li style="border:0"><span>Max grade</span><b>11%</b><em class="pill flag">Flag</em></li>
+        </ul>
+        <div class="pfoot"><span>PDF</span><span>GeoJSON</span><span>CSV</span></div>
+      </div>
+      <div id="race">
+        <p class="kicker">Time to a first answer</p>
+        <div class="bigshift"><s>45&ndash;90 days</s><em>minutes*</em></div>
+        <div class="race">
+          <div class="rrow"><span>Today</span><div class="rtrack"><i class="rbar slow"></i></div></div>
+          <div class="rrow"><span>GridCourse</span><div class="rtrack"><i class="rbar fast"></i></div></div>
+        </div>
+        <p class="src">Today: a large Texas utility's published study and contract guidance. *Design target.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="local">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Security</p>
+      <h2>Your grid data never leaves the building.</h2>
+      <ul class="ticks"><li>Runs on your Windows machines</li><li>No accounts, uploads or telemetry</li><li>NESC · IEEE 738: every number traceable</li></ul>
+    </div>
+    <svg class="vault" viewBox="0 0 520 330" role="img" aria-label="Diagram: GridCourse runs inside the utility's own network with its GIS, LiDAR and network data; the cloud path is blocked; only public USGS, FEMA and NWI layers come in, read-only.">
+      <rect x="20" y="70" width="330" height="240" rx="16" fill="#1d1d1f" stroke="#f5c400" stroke-width="3"/>
+      <text x="40" y="100" fill="#f5c400" font-family="-apple-system,BlinkMacSystemFont,SF Pro Display,Inter,sans-serif" font-weight="700" font-size="16">YOUR UTILITY NETWORK</text>
+      <rect x="125" y="160" width="120" height="70" rx="12" fill="#f5c400"/>
+      <path d="M150 205h14v-12h14v-12h14" fill="none" stroke="#161617" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="185" y="223" text-anchor="middle" fill="#161617" font-family="Inter,sans-serif" font-weight="700" font-size="13">GridCourse</text>
+      <g font-family="Inter,sans-serif" font-size="13" fill="#f5f5f7">
+        <rect x="40" y="125" width="70" height="34" rx="8" fill="#0a0a0b"/><text x="75" y="147" text-anchor="middle">GIS</text>
+        <rect x="40" y="245" width="70" height="34" rx="8" fill="#0a0a0b"/><text x="75" y="267" text-anchor="middle">LiDAR</text>
+        <rect x="255" y="245" width="80" height="34" rx="8" fill="#0a0a0b"/><text x="295" y="267" text-anchor="middle">Network</text>
+      </g>
+      <g stroke="#a1a1a6" stroke-width="2" stroke-dasharray="5 5" class="flowline"><path d="M110 142 C 125 150, 130 160, 140 165"/><path d="M110 262 C 125 250, 130 235, 140 228"/><path d="M255 262 C 245 250, 240 240, 232 230"/></g>
+      <path d="M440 70c0-18 14-30 30-30 8-16 34-18 44-2 16 0 26 12 22 28 10 6 8 26-6 26h-80c-16 0-20-20-10-22z" transform="translate(-60,0)" fill="#2c2c2e"/>
+      <text x="428" y="82" text-anchor="middle" fill="#a1a1a6" font-family="Inter,sans-serif" font-size="13">3rd-party cloud</text>
+      <path d="M250 165 L400 100" stroke="#e8553a" stroke-width="3" stroke-dasharray="6 6"/>
+      <g transform="translate(325,133)"><circle r="15" fill="#e8553a"/><path d="M-6 -6 6 6M6 -6 -6 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>
+      <rect x="380" y="225" width="130" height="64" rx="10" fill="#0a0a0b" stroke="#2c2c2e"/>
+      <text x="445" y="250" text-anchor="middle" fill="#f5f5f7" font-family="Inter,sans-serif" font-size="13" font-weight="600">USGS · FEMA · NWI</text>
+      <text x="445" y="270" text-anchor="middle" fill="#a1a1a6" font-family="Inter,sans-serif" font-size="12">public, read-only</text>
+      <path d="M380 240 L250 205" stroke="#1f9d63" stroke-width="3" marker-end="url(#ar)"/>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1f9d63"/></marker></defs>
+    </svg>
+  </div>
+</section>
+
+<section class="band" id="who">
+  <div class="wrap">
+    <p class="kicker">Who it's for</p>
+    <h2>Everyone stuck in the queue.</h2>
+    <div class="who">
+      <div class="wcard"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 20 60h6l6-26 6 26h6z" fill="none" stroke="#f5f5f7" stroke-width="4" stroke-linejoin="round"/><path d="M12 18h40M16 30h32" stroke="#f5f5f7" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="18" r="3" fill="#f5c400"/><circle cx="52" cy="18" r="3" fill="#f5c400"/></svg><h3>Utilities</h3><p>Clear more requests with the same team.</p></div>
+      <div class="wcard"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="40" rx="5" fill="#f5f5f7"/><g fill="#f5c400"><rect x="16" y="22" width="8" height="24" rx="1"/><rect x="28" y="22" width="8" height="24" rx="1"/><rect x="40" y="22" width="8" height="24" rx="1"/></g></svg><h3>Developers</h3><p>Kill weak sites before you file.</p></div>
+      <div class="wcard"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 52 40 22" stroke="#f5f5f7" stroke-width="6" stroke-linecap="round"/><path d="M38 8a14 14 0 0 0 18 18l-8 2-10-10z" fill="#f5c400"/><circle cx="14" cy="48" r="5" fill="#f5c400"/></svg><h3>Consultants</h3><p>Feasibility in days, not weeks.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="app">
+  <div class="wrap">
+    <p class="kicker">Working software</p>
+    <h2 style="max-width:none">Screening on real public data.<br>Running today.</h2>
+    <p class="lead" style="margin-top:14px">Drop a site anywhere in Texas. The app finds nearby transmission, draws three routes and screens each one against live federal and state data.</p>
+    <ol class="appflow">
+      <li><b>1</b><span>Place the site</span><small>Any point, any load</small></li>
+      <li><b>2</b><span>Pick the line</span><small>HIFLD transmission</small></li>
+      <li><b>3</b><span>Compare routes</span><small>Terrain, flood, wetlands, parcels</small></li>
+      <li><b>4</b><span>Print the report</span><small>PDF, GeoJSON, CSV</small></li>
+    </ol>
+    <div class="shot" role="img" aria-label="Sample screen of the GridCourse screening app: a map with three candidate routes and a results panel that recommends route B.">
+      <div class="shotbar"><i></i><i></i><i></i><span>GridCourse Screen · sample screen</span></div>
+      <div class="shotbody">
+        <svg id="shotmap" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="shotside">
+          <div class="scard"><div><b><i style="background:#f5c400"></i>A · Direct</b><span class="pill mod">Moderate</span></div><p>3.8 mi · 22 structures · 1 flood, 1 wetland crossing</p></div>
+          <div class="scard on"><div><b><i style="background:#fff"></i>B · North bend</b><span class="pill pass">Low</span></div><p>4.4 mi · 25 structures · no crossings</p><em>Recommended</em></div>
+          <div class="scard"><div><b><i style="background:#8fd3ff"></i>C · South bend</b><span class="pill mod">Moderate</span></div><p>4.2 mi · 24 structures · 1 flood crossing</p></div>
+          <svg class="sprof" viewBox="0 0 300 90" aria-hidden="true"><path d="M0 90V62C30 52 50 66 80 58S130 40 160 50s50 20 80 8 40-6 60-2V90Z" fill="#3a3a3c"/><path d="M0 34Q30 46 60 30Q90 44 120 22Q150 36 180 26Q210 40 240 18Q270 30 300 22" fill="none" stroke="#f5c400" stroke-width="2"/><g stroke="#f5f5f7" stroke-width="1.5"><path d="M0 34V62M60 30V60M120 22V46M180 26V54M240 18V58M300 22V56"/></g></svg>
+        </div>
+      </div>
+    </div>
+    <div class="srcs"><span>USGS 3DEP</span><span>FEMA NFHL</span><span>USFWS NWI</span><span>TxGIO parcels</span><span>HIFLD lines</span></div>
+    <p class="src">The app runs on your own machine and is shown in live walkthroughs. Request one below.</p>
+  </div>
+</section>
+
+<section class="band alt" id="company">
+  <div class="wrap pilot">
+    <div><p class="kicker">Pilot program</p><h2>Built by transmission line engineers. Now piloting.</h2></div>
+    <ol class="pilotsteps"><li><b>1</b><span>Run it on your anonymized past requests</span></li><li><b>2</b><span>Check it against your completed studies</span></li><li><b>3</b><span>Your engineers set the rules</span></li></ol>
+  </div>
+</section>
+
+<section class="band" id="funders">
+  <div class="wrap">
+    <p class="kicker">For funders and partners</p>
+    <h2 style="max-width:none">A working product,<br>a dated market, a clear plan.</h2>
+    <div class="statusgrid three">
+      <div class="stile"><span class="dot live"></span><h3>Working product</h3><p>Route screening runs today on live public data</p></div>
+      <div class="stile"><span class="dot next"></span><h3>Dated market</h3><p>First batch-study results land April 9, 2027</p></div>
+      <div class="stile"><span class="dot next"></span><h3>Clear plan</h3><p>Prove it on past requests, pilot it, license it</p></div>
+    </div>
+    <p class="lead" style="margin-top:36px">Built by a transmission line engineer who has shipped design-automation tools for engineering teams.</p>
+    <p class="src" style="font-size:15px;color:var(--mute)">Market, plan and other details are in the funding brief. <a href="#contact" style="color:var(--yel)">Request it ›</a></p>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <p class="kicker">Questions utilities ask</p>
+    <h2>Straight answers.</h2>
+    <div class="faq">
+      <details open><summary>Does this replace our engineers?</summary><p>No. It does the assembly work so engineers spend their time on judgment. Every result is a screening that your engineers review and sign.</p></details>
+      <details><summary>Where does our data go?</summary><p>Nowhere. GridCourse runs on your machines. It only reaches out for public layers such as USGS terrain and FEMA flood maps.</p></details>
+      <details><summary>Whose standards does it use?</summary><p>Yours. Clearances, spans, structure families and unit costs are settings your engineers control. The defaults are placeholders.</p></details>
+      <details><summary>What does a pilot need from us?</summary><p>A set of past requests with the outcomes you reached, anonymized if you prefer. We run them through GridCourse and compare the answers.</p></details>
+      <details><summary>What is live today and what is coming?</summary><p>Route screening on public data runs today. LiDAR-to-model and utility network data are in development.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band cta" id="contact">
+  <div class="wrap">
+    <h2>Pilot GridCourse on your queue.</h2>
+    <p class="lead mute"><span class="mail">gridcourse.hq@gmail.com</span></p>
+    <a class="btn" href="mailto:gridcourse.hq@gmail.com?subject=GridCourse%20pilot">Request a demo</a>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:36px">
+  <div class="wrap fgrid">
+    <div class="flinks"><a href="#problem">The problem</a><a href="#try">Demo</a><a href="#how">How it works</a><a href="#lidar">LiDAR</a><a href="#app">App</a><a href="#local">Security</a><a href="#funders">Funders</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></div>
+    <span>© 2026 GridCourse, a trade name of Modern Trader LLC · Texas · gridcourse.hq@gmail.com</span>
+    <span>Screening results are preliminary and require review by a licensed professional engineer.</span>
+  </div>
+</footer>
+
+<script>
+window.GC=(()=>{
+const lerp=(a,b,t)=>a+(b-a)*t;
+const hash=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295};
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)};
+const fbm=(x,y)=>{let s=0,a=.5,f=1;for(let o=0;o<4;o++){s+=a*vn(x*f,y*f);a*=.5;f*=2}return s};
+const CR=[[.17,.5],[.22,.6],[.28,.68],[.36,.76],[.4,.88],[.43,1.03]];
+const creek=n=>{const seg=[];let tot=0;for(let i=1;i<CR.length;i++){const d=Math.hypot(CR[i][0]-CR[i-1][0],CR[i][1]-CR[i-1][1]);seg.push(d);tot+=d}
+ const out=[];for(let k=0;k<=n;k++){let t=k/n*tot,i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++}const u=t/seg[i];out.push([lerp(CR[i][0],CR[i+1][0],u),lerp(CR[i][1],CR[i+1][1],u),k/n])}return out};
+const CK=creek(48);
+const smooth=(p,close)=>{const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],f=v=>v[0].toFixed(1)+' '+v[1].toFixed(1);if(close){let d='M'+f(m(p[0],p[1]));for(let i=1;i<=p.length;i++){const a=p[i%p.length],b=p[(i+1)%p.length];d+=' Q'+f(a)+' '+f(m(a,b))}return d+'Z'}
+ let d='M'+f(p[0]);for(let i=1;i<p.length-1;i++)d+=' Q'+f(p[i])+' '+f(m(p[i],p[i+1]));return d+' L'+f(p[p.length-1])};
+const cache={};
+function map(W,H,opt){W=Math.round(W);H=Math.round(H);const light=opt==='light',key=W+'x'+H+(light?'l':'');if(cache[key])return cache[key];const asp=W/H;
+ const hgt=(x,y)=>{let dm=9,tm=0;for(const c of CK){const d=Math.hypot((x-c[0])*asp,y-c[1]);if(d<dm){dm=d;tm=c[2]}}
+  return .55*fbm(x*asp*1.7+3.1,y*1.7+7.3)+.16*(1-y)+.2*Math.exp(-(((x-.67)*asp)**2+(y-.4)**2)/.02)-.13*(.35+tm)*Math.exp(-((dm/.1)**2))};
+ let terrain='';
+ if(!light){const cw=Math.min(W,1000),ch=Math.round(cw/asp),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d'),im=cx.createImageData(cw,ch),hh=new Float32Array((cw+1)*(ch+1));
+  for(let j=0;j<=ch;j++)for(let i=0;i<=cw;i++)hh[j*(cw+1)+i]=hgt(i/cw,j/ch);
+  const N=34;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const k=j*(cw+1)+i,h=hh[k],dx=hh[k+1]-h,dy=hh[k+cw+1]-h,sh=Math.max(-1,Math.min(1,(dx+dy)*-150));let v=20+sh*13;
+   const c0=Math.floor(h*N),c1=Math.floor(hh[k+1]*N),c2=Math.floor(hh[k+cw+1]*N);if(c0!==c1||c0!==c2){const idx=Math.max(c0,c1,c2);v+=idx%5===0?62:26}
+   const o=(j*cw+i)*4;im.data[o]=v;im.data[o+1]=v;im.data[o+2]=v+2;im.data[o+3]=255}
+  cx.putImageData(im,0,0);terrain=cv.toDataURL('image/png')}
+ const fl=[],fr=[];CK.forEach((c,i)=>{const p=CK[Math.min(i+1,CK.length-1)],q=CK[Math.max(i-1,0)];let nx=-(p[1]-q[1]),ny=(p[0]-q[0])*asp;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+  const w=(.012+.06*Math.pow(c[2],1.3))*H,a=.6+.9*vn(c[2]*7,1.5),b=.6+.9*vn(c[2]*7,8.5);fl.push([c[0]*W+nx*w*a,c[1]*H+ny*w*a]);fr.push([c[0]*W-nx*w*b,c[1]*H-ny*w*b])});
+ const flood=`<path d="${smooth(fl.concat(fr.reverse()),true)}" fill="#2f6fd6" opacity="${light?.3:.4}"/><path d="${smooth(CK.map(c=>[c[0]*W,c[1]*H]))}" fill="none" stroke="#5b93ea" stroke-width="${Math.max(1.5,H*.008)}" stroke-linecap="round" opacity=".9"/>`;
+ const blob=(cx,cy,r,sd)=>{const p=[];for(let i=0;i<22;i++){const a=i/22*6.283,rr=r*H*1.45*(.55+.9*vn(Math.cos(a)*1.3+sd*9.1,Math.sin(a)*1.3+sd*3.7));p.push([cx*W+rr*Math.cos(a)*1.25,cy*H+rr*Math.sin(a)*.8])}return smooth(p,true)};
+ const pid='m'+key,wd=[[.47,.56,.085,1],[.37,.555,.05,2],[.2,.455,.055,3],[.75,.1,.045,4]].map(b=>blob(...b)).join(' ');
+ const wet=`<defs><pattern id="${pid}" width="16" height="11" patternUnits="userSpaceOnUse"><path d="M3 8h9M5.5 8l-1.5-3.5M7.5 8V3.5M9.5 8l1.5-3.5" stroke="${light?'#1f7a50':'#56c493'}" stroke-width="1" fill="none"/></pattern></defs><path d="${wd}" fill="#2e9e6a" opacity="${light?.28:.3}"/><path d="${wd}" fill="url(#${pid})" opacity=".8"/>`;
+ let roads='',lots='';const xs=[-.02,.16,.4,.64,.88,1.02],ys=[-.02,.3,.72,1.02],sk=.012;
+ const P=(x,y)=>((x+(y-.5)*sk)*W).toFixed(1)+' '+((y+(x-.5)*sk*asp*.6)*H).toFixed(1);
+ xs.slice(1,-1).forEach(x=>roads+=`M${P(x,-.05)}L${P(x,1.05)}`);ys.slice(1,-1).forEach(y=>roads+=`M${P(-.05,y)}L${P(1.05,y)}`);
+ for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){const x0=xs[i],x1=xs[i+1],y0=ys[j],y1=ys[j+1],r=hash(i+11,j+5),xm=lerp(x0,x1,.35+.3*hash(i,j+9)),ym=lerp(y0,y1,.35+.3*hash(i+4,j));
+  if(r<.34)lots+=`M${P(xm,y0)}L${P(xm,y1)}M${P(x0,ym)}L${P(xm,ym)}`;else if(r<.67)lots+=`M${P(x0,ym)}L${P(x1,ym)}M${P(xm,ym)}L${P(xm,y1)}`;else lots+=`M${P(xm,y0)}L${P(xm,y1)}M${P(xm,ym)}L${P(x1,ym)}M${P(lerp(xm,x1,.5),ym)}L${P(lerp(xm,x1,.5),y1)}`}
+ const pc=light?'#86868b':'#d2d2d7';
+ const parcels=`<path d="${roads}" fill="none" stroke="${pc}" stroke-width="1.6" opacity="${light?.6:.42}"/><path d="${lots}" fill="none" stroke="${pc}" stroke-width=".9" opacity="${light?.5:.26}"/>`;
+ return cache[key]={terrain,flood,wet,parcels}}
+return{map,RA:[[.07,.8],[.28,.8],[.28,.55],[.6,.55],[.6,.2],[.92,.2]]}})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const plan=$('plan'),prof=$('prof'),panel=$('panel');
+const st={step:0,mw:200,layers:{flood:true,wet:true,parcel:true,terrain:true},route:'A',prog:0,ran:false,start:null,timer:null};
+const R={
+ A:{name:'Route A · direct',len:12.3,flood:1,floodMi:.2,wet:2,wetMi:.3,parcels:8,grade:11,steep:true,clear:32.4,clearMi:7.9,mo:'18–30',bands:[[14,22,'#2f6fd6'],[44,50,'#2e9e6a'],[29,36,'#ff8a5c']],seed:5},
+ B:{name:'Route B · north',len:14.1,flood:0,floodMi:0,wet:1,wetMi:.1,parcels:11,grade:6,steep:false,clear:34.1,clearMi:10.2,mo:'16–26',bands:[[70,73,'#2e9e6a']],seed:9}
+};
+const kv=()=>st.mw<=75?138:345;
+const cond=()=>st.mw<=75?'1-bundle 795 ACSR':st.mw<=300?'2-bundle 1590 ACSS':'3-bundle 1590 ACSS';
+const structs=r=>Math.round(R[r].len*3.66);
+const cost=r=>{const n=structs(r),k=kv()===345?1:.55,extra=R[r].steep?.6:0;return [(n*.18*k+extra).toFixed(0),(n*.27*k+extra).toFixed(0)]};
+const items=r=>{const x=R[r];return [x.flood,x.wet,x.parcels].filter(v=>v>0).length+(x.steep?1:0)};
+const verdict=r=>R[r].steep||R[r].flood?['Moderate constraint','mod']:['Low–moderate constraint','pass'];
+const fmtClock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const startClock=()=>{if(st.start)return;st.start=Date.now();st.timer=setInterval(()=>{$('clock').textContent='Elapsed '+fmtClock((Date.now()-st.start)/1000)},1000)};
+const checks=['Load + voltage class','Substation & line capacity','FEMA flood zones','NWI wetlands','USGS 3DEP terrain','Parcels & easements','Structure spotting + sag','NESC clearance check'];
+
+function sub(){$('subtitle').textContent=`${st.mw} MW data center · ${kv()} kV · sample site TX-0417`}
+
+const T='font-family="Inter,sans-serif" font-size="13" fill="#f5f5f7" style="paint-order:stroke;stroke:#0a0a0b;stroke-width:4px"';
+function routePts(r,W,H){const P=(x,y)=>[x*W,y*H];return r==='A'?[P(.07,.8),P(.28,.8),P(.28,.55),P(.6,.55),P(.6,.2),P(.92,.2)]:[P(.07,.8),P(.1,.8),P(.1,.1),P(.92,.1),P(.92,.2)]}
+function drawPlan(){
+ const W=plan.clientWidth,H=plan.clientHeight;if(!W||!H)return;
+ const L=st.layers,M=GC.map(W,H);
+ const terrain=L.terrain?`<image href="${M.terrain}" width="${W}" height="${H}" preserveAspectRatio="none"/>`:'';
+ const flood=L.flood?M.flood:'',wet=L.wet?M.wet:'';
+ const showRoutes=st.step>=2;
+ const draw=r=>{const pts=routePts(r,W,H);const d='M'+pts.map(p=>p.join(' ')).join(' L');
+   let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+   const sel=r===st.route,col=r==='A'?'#f5c400':'#8fd3ff';const p=sel?st.prog:(st.step>=4?1:0);if(p<=0)return'';
+   let ss='';if(sel&&st.prog>=1){for(let i=0;i<pts.length-1;i++){const[x1,y1]=pts[i],[x2,y2]=pts[i+1];const n=Math.max(1,Math.round(Math.hypot(x2-x1,y2-y1)/(W<520?44:56)));for(let t=1;t<=n;t++){const x=x1+(x2-x1)*t/n,y=y1+(y2-y1)*t/n;if(i===pts.length-2&&t===n)continue;ss+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="1.5"/>`}}}
+   return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sel?12:8}" opacity=".14" stroke-linejoin="round"/>
+   <path d="${d}" fill="none" stroke="${col}" stroke-width="${sel?3.5:2}" stroke-linejoin="round" stroke-dasharray="${len*p} ${len}" ${sel?'':'opacity=".7"'}/>
+   <g fill="#fff">${ss}</g>`};
+ const s0=[W*.07,H*.8],site=[W*.92,H*.2];
+ const call=(x,y,n,tx,ty,t)=>`<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#f5f5f7"/><circle cx="${x}" cy="${y}" r="10" fill="#f5c400" stroke="#0a0a0b" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#161617" font-family="Inter,sans-serif">${n}</text>${W>=520?`<text x="${tx+(tx>x?6:-6)}" y="${ty+4}" text-anchor="${tx>x?'start':'end'}" ${T}>${t}</text>`:''}`;
+ const calls=(st.step===3&&st.route==='A')?call(W*.28,H*.68,1,W*.28+46,H*.68+40,'Flood crossing')+call(W*.5,H*.55,2,W*.5+30,H*.55+52,'Wetland crossing')+call(W*.6,H*.42,3,W*.6-40,H*.42-30,'Steep terrain'):'';
+ const sb=W<520?60:100;
+ plan.innerHTML=`<rect width="${W}" height="${H}" fill="#0c0c0d"/>${terrain}${flood}${wet}${L.parcel?M.parcels:''}
+ ${showRoutes?draw(st.route==='A'?'B':'A')+draw(st.route):''}
+ <rect x="${s0[0]-16}" y="${s0[1]-16}" width="32" height="32" rx="4" fill="#1d1d1f" stroke="#f5c400" stroke-width="2.5"/><path d="M${s0[0]-8} ${s0[1]+6} l5 -12 l5 12 l5 -12" fill="none" stroke="#fff" stroke-width="2"/>
+ <rect x="${site[0]-24}" y="${site[1]-17}" width="48" height="34" rx="4" fill="#fff"/>${[0,1,2].map(i=>`<rect x="${site[0]-17+i*12}" y="${site[1]-10}" width="8" height="20" rx="1" fill="#1d1d1f"/>`).join('')}
+ ${calls}
+ <text x="${s0[0]-14}" y="${s0[1]+34}" ${T}>${kv()} kV substation</text>
+ <text x="${W<520?site[0]+24:site[0]}" y="${site[1]+36}" text-anchor="${W<520?'end':'middle'}" ${T}>${st.mw} MW site</text>
+ <g transform="translate(${W-34},${W<520?H-30:30})"><path d="M0 -16 L7 6 L0 1 L-7 6 Z" fill="#f5f5f7"/><text y="20" text-anchor="middle" font-size="12" fill="#a1a1a6" font-family="Inter,sans-serif">N</text></g>
+ <g transform="translate(14,${W<520?14:H-16})"><rect width="${sb/2}" height="5" fill="#f5f5f7"/><rect x="${sb/2}" width="${sb/2}" height="5" fill="none" stroke="#f5f5f7"/><text x="${sb+8}" y="6" font-size="12" fill="#a1a1a6" font-family="Inter,sans-serif">${W<520?'2':'4'} mi</text></g>`;
+}
+function drawProf(){
+ const W=prof.clientWidth,H=prof.clientHeight;if(!W||!H)return;
+ const x=R[st.route],m={l:44,r:14,t:16,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b,N=120,g=[];
+ let seed=x.seed;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ let v=.35;for(let i=0;i<=N;i++){v+=(rnd()-.5)*.06+(x.steep&&i>28&&i<36?.035:0)-(x.flood&&i>14&&i<22?.02:0);v=Math.min(.62,Math.max(.12,v));g.push(v)}
+ const X=i=>m.l+i/N*iw,Y=f=>m.t+ih-f*ih;
+ const ground='M'+g.map((f,i)=>`${X(i)} ${Y(f)}`).join(' L');
+ const p=st.step>=2?Math.min(1,st.prog):0;
+ const nS=W<520?8:14,step=N/nS;let cd='',env='',tw='';const top=i=>g[Math.round(i)]+.33;
+ for(let k=0;k<nS;k++){const a=k*step,b=(k+1)*step;if(b/N>p+1e-9)break;const ya=top(a),yb=top(b),ym=(ya+yb)/2-.1;
+  cd+=`M${X(a)} ${Y(ya)} Q ${X((a+b)/2)} ${Y(ym*2-(ya+yb)/2)} ${X(b)} ${Y(yb)} `;
+  env+=`M${X(a)} ${Y(ya-.12)} Q ${X((a+b)/2)} ${Y((ym-.12)*2-((ya+yb)/2-.12))} ${X(b)} ${Y(yb-.12)} `;
+  tw+=`<line x1="${X(a)}" y1="${Y(g[Math.round(a)])}" x2="${X(a)}" y2="${Y(ya)}"/>`;if(Math.abs(b-N)<1e-6)tw+=`<line x1="${X(N)}" y1="${Y(g[N])}" x2="${X(N)}" y2="${Y(top(N))}"/>`}
+ const bands=st.step>=2&&p>=1?x.bands.map(b=>`<rect x="${X(b[0])}" y="${m.t}" width="${X(b[1])-X(b[0])}" height="${ih}" fill="${b[2]}" opacity=".22"/>`).join(''):'';
+ const ticks=[0,.25,.5,.75,1].map(f=>`<text x="${X(f*N)}" y="${H-6}" text-anchor="middle" font-size="12" fill="#a1a1a6" font-family="Inter,sans-serif">${(f*x.len).toFixed(f===1?1:0)}</text>`).join('');
+ prof.innerHTML=`<rect width="${W}" height="${H}" fill="#0a0a0b"/>${bands}
+ <path d="${ground} L${X(N)} ${m.t+ih} L${X(0)} ${m.t+ih} Z" fill="#1d1d1f"/><path d="${ground}" fill="none" stroke="#86868b" stroke-width="1.5"/>
+ <path d="${env}" fill="none" stroke="#ff8a5c" stroke-width="1.2" stroke-dasharray="4 4"/><path d="${cd}" fill="none" stroke="${st.route==='A'?'#f5c400':'#8fd3ff'}" stroke-width="2"/><g stroke="#fff" stroke-width="2">${tw}</g>
+ <text x="6" y="${m.t+10}" font-size="12" fill="#a1a1a6" font-family="Inter,sans-serif">Elev.</text>${ticks}
+ ${W>=520&&p>=1?`<text x="${X(N)-4}" y="${m.t+12}" text-anchor="end" ${T}>Min. clearance ${x.clear} ft at mile ${x.clearMi}</text>`:''}
+ ${p<=0?`<text x="${m.l+iw/2}" y="${m.t+ih/2}" text-anchor="middle" ${T}>Profile appears when screening runs</text>`:''}`;
+}
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+function rows(r){const x=R[r],[lo,hi]=cost(r);return [
+ ['Route length',`${x.len} mi`,'',''],['Structures placed',structs(r),'lattice + monopole mix',''],
+ ['Min. ground clearance',`${x.clear} ft`,`mile ${x.clearMi} · meets NESC`,'pass'],['Conductor',`${kv()} kV`,cond(),'pass'],
+ ['FEMA 100-yr flood',x.flood?`${x.flood} crossing`:'None',x.flood?`${x.floodMi} mi`:'',x.flood?'rev':'pass'],
+ ['NWI wetlands',`${x.wet} crossing${x.wet>1?'s':''}`,`${x.wetMi} mi · Section 404 review`,'rev'],
+ ['Parcels affected',x.parcels,'easements to negotiate','rev'],
+ ['Max grade',`${x.grade}%`,x.steep?'special foundation':'standard foundations',x.steep?'flag':'pass'],
+ ['Structure cost class',`$${lo}–${hi}M`,'illustrative estimate',''],['Schedule band',`${x.mo} mo`,'design through energization','']]}
+const lab={pass:'Pass',rev:'Review',flag:'Flag'};
+const table=r=>`<table><tbody>${rows(r).map(q=>`<tr><td>${q[0]}${q[2]?`<small>${q[2]}</small>`:''}</td><td>${q[1]}${q[3]?`<br>${pill(q[3],lab[q[3]])}`:''}</td></tr>`).join('')}</tbody></table>`;
+
+function render(){
+ const s=st.step;sub();
+ document.querySelectorAll('#stepper button').forEach((b,i)=>{b.toggleAttribute('aria-current',i===s);if(i===s)b.setAttribute('aria-current','step');b.classList.toggle('done',i<s)});
+ $('back').disabled=s===0;$('next').textContent=s===4?'Start over':s===2&&!st.ran?'Run screening':'Next';$('stepnote').textContent=`Step ${s+1} of 5`;
+ let h='';
+ if(s===0)h=`<h3>A ${st.mw} MW data center asks to connect.</h3>
+  <div class="ctl"><label for="mw">Requested load <output id="mwo">${st.mw} MW</output></label><input id="mw" type="range" min="25" max="1000" step="25" value="${st.mw}"></div>
+  <table><tbody><tr><td>Service voltage</td><td id="kvo">${kv()} kV</td></tr><tr><td>Conductor (IEEE 738)</td><td id="cdo">${cond()}</td></tr><tr><td>Candidate routes</td><td>2</td></tr></tbody></table>
+  <p class="why">474 GW is waiting in ERCOT. Each request needs this first look.</p>`;
+ if(s===1)h=`<h3>Every constraint, on one map.</h3><p>Tap to toggle.</p>
+  <div class="seg">${[['flood','FEMA flood'],['wet','NWI wetlands'],['parcel','Parcels'],['terrain','3DEP terrain']].map(([k,t])=>`<button class="tog" data-l="${k}" aria-pressed="${st.layers[k]}">${t}</button>`).join('')}</div>
+  <p class="why">Today: separate tools, separate teams, days of assembly.</p>`;
+ if(s===2)h=`<h3>${st.ran?'Screening complete.':'Run every check in one pass.'}</h3><div class="bar"><i id="pb" style="width:${st.prog*100}%"></i></div>
+  <ul class="checks2" id="cl">${checks.map((c,i)=>`<li class="${st.prog*checks.length>i?'on':''}"><span>${c}</span><span>${st.prog*checks.length>i+.99?'✓':''}</span></li>`).join('')}</ul>
+  <p class="why">Today's study steps: 45–90 days. Target here: minutes.</p>`;
+ if(s===3){const[v,c]=verdict(st.route);h=`<div class="verdict">${pill(c,v)}<p>${R[st.route].name}: feasible as routed with ${items(st.route)} item${items(st.route)>1?'s':''} to resolve before detailed design.</p></div>${table(st.route)}<div class="refs">Checks: NESC · IEEE 738 · FEMA NFHL · USFWS NWI · USGS 3DEP · county parcels</div>`}
+ if(s===4){const ca=cost('A'),cb=cost('B');const best=(a,b,low)=>low?(a<=b?['best','']:['','best']):['',''];
+  const r=(t,a,b,low=true)=>{const[ba,bb]=best(+String(a).replace(/[^0-9.]/g,''),+String(b).replace(/[^0-9.]/g,''),low);return `<tr><td>${t}</td><td class="${ba}">${a}</td><td class="${bb}">${b}</td></tr>`};
+  h=`<h3>Compare routes, then decide.</h3>
+  <div class="seg">${['A','B'].map(k=>`<button data-r="${k}" aria-pressed="${st.route===k}">${R[k].name}</button>`).join('')}</div>
+  <table class="routes"><thead><tr><th></th><th>A</th><th>B</th></tr></thead><tbody>
+  ${r('Length (mi)',R.A.len,R.B.len)}${r('Flood crossings',R.A.flood,R.B.flood)}${r('Wetland crossings',R.A.wet,R.B.wet)}${r('Parcels',R.A.parcels,R.B.parcels)}${r('Max grade (%)',R.A.grade,R.B.grade)}${r('Cost class ($M, low)',ca[0],cb[0])}${r('Schedule (mo, low)',R.A.mo.split('–')[0],R.B.mo.split('–')[0])}
+  </tbody></table>
+  <div class="cmp"><div><small>First pass today</small><b>45–90 days</b><small>study + contract steps</small></div><div><small>With GridCourse</small><b>Minutes</b><small>design target, both routes</small></div></div>
+  <p class="why">Answer first, win the load.</p>
+  <a class="btn" href="#contact">Pilot this on your queue</a>`}
+ panel.innerHTML=h;
+ if(s===0){$('mw').addEventListener('input',e=>{st.mw=+e.target.value;$('mwo').textContent=st.mw+' MW';$('kvo').textContent=kv()+' kV';$('cdo').textContent=cond();panel.querySelector('h3').textContent=`A ${st.mw} MW data center asks to connect.`;startClock();sub();drawPlan()})}
+ panel.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{st.layers[b.dataset.l]=!st.layers[b.dataset.l];render()}));
+ panel.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{st.route=b.dataset.r;st.prog=1;render()}));
+ drawPlan();drawProf();
+}
+function run(){startClock();st.prog=0;st.ran=false;const t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?1:2800;
+ const tick=t=>{st.prog=Math.min(1,(t-t0)/D);render();if(st.prog<1)requestAnimationFrame(tick);else{st.ran=true;render()}};requestAnimationFrame(tick)}
+function go(n){startClock();st.step=Math.max(0,Math.min(4,n));if(st.step<2){st.prog=0;st.ran=false}if(st.step>=3&&!st.ran){st.prog=1;st.ran=true}render()}
+$('next').addEventListener('click',()=>{if(st.step===4){st.route='A';go(0);return}if(st.step===2&&!st.ran){run();return}go(st.step+1)});
+$('back').addEventListener('click',()=>go(st.step-1));
+$('stepper').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
+$('demo').addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft'&&st.step>0)go(st.step-1)});
+const ro1=new ResizeObserver(drawPlan);ro1.observe(plan);const ro2=new ResizeObserver(drawProf);ro2.observe(prof);
+render();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const days=Math.ceil((Date.UTC(2027,3,9,5)-Date.now())/864e5);
+if(days>0){$('cd').textContent=days;$('cd2').textContent=days+' days'}else{$('cd').parentNode.innerHTML='<b>Out</b><span>Batch Zero results</span>';$('cd2').textContent='published'}
+/* hero contours */
+{const c=$('topo'),x=c.getContext('2d');let w,h;const rs=()=>{w=c.width=c.clientWidth;h=c.height=c.clientHeight};rs();new ResizeObserver(rs).observe(c);
+ const fr=t=>{x.clearRect(0,0,w,h);x.lineWidth=1.2;for(let i=0;i<18;i++){x.beginPath();const y0=h*(i+.5)/18;for(let px=0;px<=w+16;px+=16){const y=y0+Math.sin(px/180+i*.6+t/4000)*14+Math.sin(px/70+i+t/2600)*6;px?x.lineTo(px,y):x.moveTo(px,y)}x.strokeStyle=`rgba(255,255,255,${.035+.02*Math.sin(i*1.7)})`;x.stroke()}if(!reduce)requestAnimationFrame(fr)};requestAnimationFrame(fr)}
+/* skyline */
+function sky(){const el=$('skyline'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+ const gy=x=>H*.82+H*.05*Math.sin(x/190+1)+H*.03*Math.sin(x/67),by=x=>H*.6+H*.09*Math.sin(x/260+2)+H*.04*Math.sin(x/90);
+ const area=(f,c)=>{let d=`M0 ${H}`;for(let x=0;x<=W+20;x+=20)d+=` L${x} ${f(x).toFixed(1)}`;return `<path d="${d} L${W} ${H}Z" fill="${c}"/>`};
+ const th=H*.46,w=th*.16,gh=H*.2,n=Math.max(2,Math.round(W/260)),x0=W*.1,x1=W*.74,tx=[...Array(n)].map((_,i)=>x0+(x1-x0)*(i+.5)/n);
+ const sx=Math.max(34,W*.05),sy=gy(sx)+3,bw=Math.min(170,W*.17),bh=H*.2,dx=W-bw/2-Math.max(10,W*.02),dy=gy(dx)+5,cx=dx-bw/2-Math.max(40,W*.045),cy=gy(cx)+4;
+ const tower=x=>{const y=gy(x)+2,t=y-th;return `<g stroke="#8e8e93" stroke-width="2" fill="none" stroke-linecap="round"><path d="M${x-w} ${y}L${x-w*.3} ${t}M${x+w} ${y}L${x+w*.3} ${t}M${x-w*.3} ${t}H${x+w*.3}M${x-w*1.7} ${t+th*.05}H${x+w*1.7}M${x-w*1.4} ${t+th*.22}H${x+w*1.4}"/><path stroke-width="1.2" d="M${x-w*.86} ${y-th*.2}L${x+w*.72} ${y-th*.4}L${x-w*.58} ${y-th*.6}L${x+w*.44} ${y-th*.8}M${x+w*.86} ${y-th*.2}L${x-w*.72} ${y-th*.4}L${x+w*.58} ${y-th*.6}L${x-w*.44} ${y-th*.8}"/></g>`};
+ const gantry=(x,y)=>`<g stroke="#8e8e93" stroke-width="2" fill="none" stroke-linecap="round"><path d="M${x-11} ${y}V${y-gh}H${x+11}V${y}M${x-11} ${y-gh*.5}L${x+11} ${y-gh}M${x+11} ${y-gh*.5}L${x-11} ${y-gh}"/></g>`;
+ const gear=(x,y,k)=>`<g fill="#1d1d1f" stroke="#6e6e73" stroke-width="1.5"><rect x="${x}" y="${y-gh*.42}" width="${16*k}" height="${gh*.42}" rx="2"/><path d="M${x+4*k} ${y-gh*.42}v-${gh*.16}M${x+8*k} ${y-gh*.42}v-${gh*.16}M${x+12*k} ${y-gh*.42}v-${gh*.16}" fill="none"/></g>`;
+ const wire=(o,oy)=>{const pts=[[sx+o*3,sy-gh],...tx.map(x=>[x+o*w,gy(x)+2-th+th*oy]),[cx+o*3,cy-gh]];let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];d+=` Q${(a[0]+b[0])/2} ${Math.max(a[1],b[1])+H*.06} ${b[0]} ${b[1]}`}return d};
+ let bld=`<rect x="${dx-bw/2}" y="${dy-bh}" width="${bw}" height="${bh+12}" fill="#161617" stroke="#3a3a3c" stroke-width="1.5"/>`;
+ for(let r=1;r<5;r++)bld+=`<path d="M${dx-bw/2+8} ${dy-bh+r*bh*.2}H${dx+bw/2-8}" stroke="#2c2c2e" stroke-width="1.5"/>`;
+ const nu=Math.max(3,Math.floor(bw/26));for(let u=0;u<nu;u++){const ux=dx-bw/2+8+u*(bw-16)/nu;bld+=`<rect x="${ux}" y="${dy-bh-7}" width="${(bw-16)/nu-6}" height="7" fill="#1d1d1f" stroke="#3a3a3c"/><circle class="${u%2?'blink':''}" style="animation-delay:${u*.5}s" cx="${ux+3}" cy="${dy-bh+7}" r="1.8" fill="#f5c400"/>`}
+ const pulse=reduce?'':[0,1,2].map(k=>`<circle r="9" fill="#f5c400" opacity=".25"><animateMotion dur="7s" begin="-${k*2.33}s" repeatCount="indefinite"><mpath href="#w1"/></animateMotion></circle><circle r="4" fill="#ffe066"><animateMotion dur="7s" begin="-${k*2.33}s" repeatCount="indefinite"><mpath href="#w1"/></animateMotion></circle>`).join('');
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ el.innerHTML=area(by,'#111113')+`<g fill="none" stroke="#aeaeb2" stroke-width="1.3"><path id="w1" d="${wire(-1.7,.05)}"/><path d="${wire(1.7,.05)}" opacity=".7"/><path d="${wire(-1.4,.22)}" opacity=".5"/></g>`+tx.map(tower).join('')+
+ gantry(sx,sy)+gear(sx-30,sy,1)+gantry(cx,cy)+gear(cx+16,cy,1.2)+bld+area(gy,'#000000')+pulse+
+ (W>=760?`<g font-family="Inter,sans-serif" font-size="12" fill="#86868b"><text x="${sx-30}" y="${sy+H*.09}">Existing 345 kV substation</text><text x="${cx}" y="${cy+H*.09}" text-anchor="middle">Customer substation</text><text x="${dx}" y="${dy+H*.09}" text-anchor="middle">Data center</text></g>`:'')}
+new ResizeObserver(sky).observe($('skyline'));
+/* unit chart */
+const dots=$('dots');dots.innerHTML=Array.from({length:474},(_,i)=>`<i class="${i<91?'pk':''}"></i>`).join('');
+function runDots(){if(reduce)return;const ds=[...dots.children],uc=$('uc'),ul=$('ul');dots.classList.add('run');let t0=performance.now(),last=0;
+ const f=t=>{const e=t-t0;let n=e<900?Math.round(91*e/900):e<1800?91:Math.min(474,91+Math.round(383*(e-1800)/2600));
+  for(let i=last;i<n;i++)ds[i].classList.add('on');last=n;uc.textContent=(n>91?'~':'')+n;ul.textContent=n<=91?'Texas record peak · Jul 22, 2026':'asking to connect · ERCOT, Jun 2026';if(n<474)requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* layer stack */
+const iso=$('iso'),btns=[...document.querySelectorAll('#isteps button')];let cyc=null,k=4;
+function setK(v){k=v;iso.classList.toggle('flat',k===5);iso.querySelectorAll('.pl').forEach(p=>p.classList.toggle('on',+p.dataset.k===k));btns.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k))}
+setK(4);btns.forEach(b=>b.addEventListener('click',()=>{clearInterval(cyc);cyc=-1;setK(+b.dataset.k)}));
+/* in-view triggers */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const id=e.target.id;
+ if(id==='unit')runDots();
+ if(id==='iso'&&!reduce&&cyc===null){setK(0);cyc=setInterval(()=>setK((k+1)%6),2400)}
+ if(id==='race'&&!reduce){e.target.classList.add('rst');requestAnimationFrame(()=>requestAnimationFrame(()=>e.target.classList.remove('rst')))}}),{threshold:.4});
+['unit','iso','race'].forEach(i=>io.observe($(i)));
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cols=[['Planning','Planning criteria','Feeder + substation data'],['GIS','Mapping conventions','Parcels + GIS layers'],['Line design','NESC · IEEE 738','LiDAR + design files'],['Environmental','FEMA · Section 404','Flood + wetland maps'],['Right-of-way','Easement rules','County records'],['Estimating','Unit cost rules','Cost history']];
+const person='<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="8" r="5" fill="#f5c400"/><path d="M3 25c0-7 4-10 10-10s10 3 10 10z" fill="#f5c400"/></svg>';
+const mx=$('mx'),lab={T:['Teams','Standards','Data'],G:['Teams','Program logic','Compiled data']};
+mx.innerHTML=[0,1,2].map(r=>`<div class="rl" data-rl="${r}" style="--r:${r}"></div>`+cols.map((c,i)=>`<div class="c" data-r="${r}" data-c="${i}" style="--r:${r};--c:${i}">${r?'':person}${r?c[r]:`<b>${c[0]}</b>`}</div>`).join('')).join('');
+const cells=[...mx.querySelectorAll('.c')],sum={T:['Each team keeps its own data','Each standard lives in a different tool','One change restarts the chain'],G:['Data compiled once','Standards written as program logic','Six teams decide from one report']};
+let mode='T',timers=[];
+const stop=()=>{timers.forEach(clearTimeout);timers=[];cells.forEach(c=>c.classList.remove('act','dim','lit'))};
+function setMode(m){stop();mode=m;mx.classList.toggle('gc',m==='G');$('mT').setAttribute('aria-pressed',m==='T');$('mG').setAttribute('aria-pressed',m==='G');
+ mx.querySelectorAll('.rl').forEach(e=>e.textContent=lab[m][+e.dataset.rl]);$('cnum').textContent=m==='T'?'45–90 days':'minutes*';$('cnum').parentNode.classList.toggle('g',m==='G');$('ccap').textContent=m==='T'?'to a first answer':'to a first answer (design target)';
+ $('csum').innerHTML=sum[m].map(t=>`<li>${t}</li>`).join('');$('clog').textContent=m==='T'?'Six silos, worked in series.':'Three layers, run in parallel.'}
+function play(then){stop();const at=(ms,f)=>timers.push(setTimeout(f,ms));
+ if(mode==='T'){const seq=[0,1,2,3,2,3,4,5],msg=['Planning checks capacity in its own model.','Handoff. GIS pulls parcels and layers from another system.','Handoff. Line design routes it in design software.','Handoff. Environmental finds a wetland crossing.','Back to line design. Reroute. Restudy.','Environmental reviews it again.','Handoff. Right-of-way starts on easements.','Handoff. Estimating prices it.'],d=reduce?500:1150;
+  seq.forEach((c,i)=>at(i*d,()=>{cells.forEach(x=>{x.classList.toggle('act',+x.dataset.c===c);x.classList.toggle('dim',+x.dataset.c!==c)});$('clog').textContent=msg[i];$('cnum').textContent='Day '+Math.round((i+1)*8.5)}));
+  at(seq.length*d,()=>{stop();$('cnum').textContent='45–90 days';$('clog').textContent='First answer. Any change restarts the chain.';then&&at(1600,then)})}
+ else{const msg=['Data compiled once, on your machines.','Every standard runs as program logic.','Six teams review the same report.'],d=reduce?400:900;$('cnum').textContent='0 min';
+  [2,1,0].forEach((r,i)=>at(i*d,()=>{cells.forEach(x=>{if(+x.dataset.r===r)x.classList.add('lit')});$('clog').textContent=msg[i]}));
+  at(3*d,()=>{$('cnum').textContent='minutes*';$('clog').textContent='First answer. Change the route and it reruns.'});at(3*d+1800,()=>cells.forEach(c=>c.classList.remove('lit')))}}
+setMode('T');
+$('mT').addEventListener('click',()=>setMode('T'));$('mG').addEventListener('click',()=>{setMode('G');play()});$('cplay').addEventListener('click',()=>play());
+if(!reduce){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.disconnect();play(()=>{setMode('G');play()})}}),{threshold:.2});io.observe(mx)}
+}
+</script>
+<script>
+{const d=document;d.documentElement.classList.add('js');
+const els=[...d.querySelectorAll('.band>.wrap>*, .who>*, .pilotsteps>li')].filter(e=>e.getBoundingClientRect().top>innerHeight*.9);
+els.forEach(e=>e.classList.add('rv'));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08,rootMargin:'0px 0px -6% 0px'});
+els.forEach(e=>io.observe(e));}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+{const M=GC.map(300,300),S=300,pl=k=>document.querySelector(`#iso .pl[data-k="${k}"] svg`),pts=GC.RA.map(p=>[p[0]*S,p[1]*S]),d='M'+pts.map(p=>p.join(' ')).join('L');
+ pl(0).innerHTML=`<image href="${M.terrain}" width="300" height="300" preserveAspectRatio="none"/>`;pl(0).style.borderRadius='17px';pl(1).innerHTML=M.flood;pl(2).innerHTML=M.wet;pl(3).innerHTML=M.parcels;
+ let sq='';for(let i=0;i<pts.length-1;i++)for(let t=1;t<=2;t++){const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*t/3,y=pts[i][1]+(pts[i+1][1]-pts[i][1])*t/3;sq+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2"/>`}
+ pl(4).innerHTML=`<path d="${d}" fill="none" stroke="#f5c400" stroke-width="5" stroke-linejoin="round"/><g fill="#fff">${sq}</g><rect x="${pts[0][0]-13}" y="${pts[0][1]-13}" width="26" height="26" rx="4" fill="#1d1d1f" stroke="#f5c400" stroke-width="3"/><rect x="${pts[5][0]-16}" y="${pts[5][1]-14}" width="32" height="28" rx="4" fill="#fff"/>`;
+ const pm=document.querySelector('.pmap'),L=GC.map(400,130,'light'),q=GC.RA.map(p=>[p[0]*400,p[1]*130]),dd='M'+q.map(p=>p.join(' ')).join('L'),mk=(x,y,n)=>`<circle cx="${x*400}" cy="${y*130}" r="9" fill="#f5c400"/><text x="${x*400}" y="${y*130+4}" text-anchor="middle">${n}</text>`;
+ pm.innerHTML=L.parcels+L.flood+L.wet+`<path d="${dd}" fill="none" stroke="#f5c400" stroke-width="5" stroke-linejoin="round"/><rect x="${q[0][0]-10}" y="${q[0][1]-10}" width="20" height="20" rx="3" fill="#1d1d1f"/><rect x="${q[5][0]-13}" y="${q[5][1]-11}" width="26" height="22" rx="3" fill="#1d1d1f"/><g font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#1d1d1f">${mk(.28,.68,1)+mk(.5,.55,2)+mk(.6,.42,3)}</g>`}
+{const c=$('pc'),x=c.getContext('2d'),sl=$('pcs');let W=0,H=0,drag=0,touched=false,run=false;
+ let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ const gnd=(X,Z)=>.10*Math.sin(X*2.2+.5)+.05*Math.sin(Z*5+X*3)+.03*Math.sin(X*7+1);
+ const P=[];for(let i=0;i<120;i++)for(let j=0;j<48;j++){const X=-1+2*(i+rnd()*.9)/120,Z=-.5+(j+rnd()*.9)/48;P.push([X,gnd(X,Z)+(rnd()-.5)*.004,Z,0])}
+ for(let t=0;t<60;t++){const X=-1+2*rnd(),Z=(rnd()<.5?-1:1)*(.17+.31*rnd()),h=.05+.09*rnd(),g=gnd(X,Z);for(let k=0;k<30;k++){const a=rnd()*6.283,yy=rnd(),r=.04*Math.sqrt(rnd())*(1-yy*.7);P.push([X+r*Math.cos(a),g+h*(.25+.75*yy),Z+r*Math.sin(a),1])}}
+ const TX=[-.75,-.25,.25,.75],TH=.36,ARM=.09,TL=[];
+ TX.forEach(X0=>{const g=gnd(X0,0),b=.04,t=.012;for(const a of[-1,1])for(const z of[-1,1])TL.push([[X0+a*b,g,z*b],[X0+a*t,g+TH,z*t]]);
+  for(const f of[.2,.4,.6,.8]){const w=b+(t-b)*f,y=g+TH*f,w2=b+(t-b)*(f-.2),y2=g+TH*(f-.2);TL.push([[X0-w,y,-w],[X0+w,y,-w]],[[X0+w,y,-w],[X0+w,y,w]],[[X0+w,y,w],[X0-w,y,w]],[[X0-w,y,w],[X0-w,y,-w]],[[X0-w2,y2,-w2],[X0+w,y,-w]],[[X0+w2,y2,w2],[X0-w,y,w]])}
+  TL.push([[X0,g+TH*.86,-ARM],[X0,g+TH*.86,ARM]],[[X0,g+TH*.86,-ARM],[X0,g+TH*.95,0]],[[X0,g+TH*.86,ARM],[X0,g+TH*.95,0]])});
+ TL.forEach(([a,b])=>{for(let k=0;k<=9;k++){const u=k/9;P.push([a[0]+(b[0]-a[0])*u+(rnd()-.5)*.006,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u+(rnd()-.5)*.006,2])}});
+ const WR=[];for(const z of[-ARM,0,ARM])for(let s=0;s<3;s++){const a=TX[s],b=TX[s+1],f=z?.86:1,ya=gnd(a,0)+TH*f,yb=gnd(b,0)+TH*f,pl=[];for(let k=0;k<=30;k++){const u=k/30,X=a+(b-a)*u,y=ya+(yb-ya)*u-(z?.085:.05)*4*u*(1-u);pl.push([X,y,z]);P.push([X,y+(rnd()-.5)*.004,z,3])}WR.push(pl)}
+ const MESH=[];for(let k=0;k<=8;k++){const Z=-.5+k/8,a=[];for(let i=0;i<=40;i++){const X=-1+i/20;a.push([X,gnd(X,Z),Z])}MESH.push(a)}for(let k=0;k<=16;k++){const X=-1+k/8,a=[];for(let i=0;i<=10;i++){const Z=-.5+i/10;a.push([X,gnd(X,Z),Z])}MESH.push(a)}
+ const col=['#6e6e73','#2e9e6a','#f5f5f7','#f5c400'];
+ function draw(t){const dpr=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(w!==W||h!==H){W=w;H=h;c.width=W*dpr;c.height=H*dpr}
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const ang=.45*Math.sin(t/6000)+drag,ca=Math.cos(ang),sa=Math.sin(ang),T=.44,S=Math.min(W*.47,H*1.15),xs=-1.06+2.12*sl.value/100;
+  const pr=p=>[W/2+(p[0]*ca-p[2]*sa)*S,H*.66-p[1]*S*Math.cos(T)*1.05+(p[0]*sa+p[2]*ca)*S*Math.sin(T)];
+  const line=(pl,st,lw)=>{x.beginPath();let on=false;for(const p of pl){if(p[0]>xs){on=false;continue}const q=pr(p);on?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);on=true}x.strokeStyle=st;x.lineWidth=lw;x.stroke()};
+  MESH.forEach(m=>line(m,'rgba(255,255,255,.2)',1));
+  for(const p of P){const q=pr(p),m=p[0]<=xs;x.globalAlpha=m?(p[3]===1?.55:.1):(p[3]?1:.8);x.fillStyle=col[p[3]];const s=p[3]>1?2:1.6;x.fillRect(q[0],q[1],s,s)}x.globalAlpha=1;
+  TL.forEach(l=>line(l,'#f5f5f7',1.3));WR.forEach(l=>line(l,'#f5c400',1.6));
+  if(xs>.02){const lo=WR[1][15],A=pr(lo),B=pr([0,gnd(0,-ARM),-ARM]);x.strokeStyle='#f5f5f7';x.lineWidth=1;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.moveTo(A[0]-5,A[1]);x.lineTo(A[0]+5,A[1]);x.moveTo(B[0]-5,B[1]);x.lineTo(B[0]+5,B[1]);x.stroke();
+   const tx='Clearance 32.4 ft ✓';x.font='600 13px Inter,sans-serif';const tw=x.measureText(tx).width+18;x.fillStyle='#f5c400';x.beginPath();x.roundRect(A[0]+10,(A[1]+B[1])/2-13,tw,26,13);x.fill();x.fillStyle='#1d1d1f';x.fillText(tx,A[0]+19,(A[1]+B[1])/2+4.5)}
+  if(sl.value>0&&sl.value<100){const a=pr([xs,gnd(xs,-.5),-.5]),b=pr([xs,gnd(xs,.5),.5]);x.strokeStyle='rgba(245,196,0,.8)';x.lineWidth=1.5;x.beginPath();x.moveTo(a[0],a[1]-S*.42);x.lineTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b[0],b[1]-S*.42);x.closePath();x.stroke();x.fillStyle='rgba(245,196,0,.05)';x.fill()}
+  if(run&&!reduce)requestAnimationFrame(draw)}
+ sl.addEventListener('input',()=>{touched=true;if(!run||reduce)draw(performance.now())});
+ let px=null;c.addEventListener('pointerdown',e=>{px=e.clientX;c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(px===null)return;drag+=(e.clientX-px)*.006;px=e.clientX;if(!run||reduce)draw(performance.now())});c.addEventListener('pointerup',()=>px=null);
+ new ResizeObserver(()=>{if(!run||reduce)draw(performance.now())}).observe(c);
+ let played=false;new IntersectionObserver(es=>es.forEach(e=>{const was=run;run=e.isIntersecting;if(run&&!was)requestAnimationFrame(draw);
+  if(run&&!played&&!reduce){played=true;const t0=performance.now(),f=t=>{if(touched)return;const u=Math.min(1,(t-t0)/3200);sl.value=Math.round(8+62*u*u*(3-2*u));if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)}}),{threshold:.15}).observe(c);
+ draw(0)}
+}
+</script>
+<script>
+{const M=GC.map(640,400),P=p=>[p[0]*640,p[1]*400],d=a=>'M'+a.map(p=>P(p).join(' ')).join('L'),tap=[.07,.8],site=[.92,.2],R=[[tap,site],[tap,[.11,.3],site],[tap,[.62,.86],site]],C=['#f5c400','#ffffff','#8fd3ff'];
+ let st='';const b=R[1];for(let i=0;i<b.length-1;i++)for(let t=0;t<=6;t++){const x=(b[i][0]+(b[i+1][0]-b[i][0])*t/6)*640,y=(b[i][1]+(b[i+1][1]-b[i][1])*t/6)*400;st+=`<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="1.5" fill="#fff" stroke="#000"/>`}
+ document.getElementById('shotmap').innerHTML=`<image href="${M.terrain}" width="640" height="400" preserveAspectRatio="none"/>`+M.flood+M.wet+M.parcels+R.map((r,i)=>`<path d="${d(r)}" fill="none" stroke="${C[i]}" stroke-width="${i===1?4:2.5}" stroke-linejoin="round" opacity="${i===1?1:.8}"/>`).join('')+st+
+ `<circle cx="${tap[0]*640}" cy="${tap[1]*400}" r="7" fill="#f5c400" stroke="#000" stroke-width="2"/><circle cx="${site[0]*640}" cy="${site[1]*400}" r="8" fill="#f5c400" stroke="#000" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="12" fill="#fff"><rect x="${tap[0]*640+12}" y="${tap[1]*400-11}" width="104" height="22" rx="8" fill="rgba(0,0,0,.75)"/><text x="${tap[0]*640+20}" y="${tap[1]*400+4}">Tap · 345 kV</text><rect x="${site[0]*640-104}" y="${site[1]*400-36}" width="96" height="22" rx="8" fill="rgba(0,0,0,.75)"/><text x="${site[0]*640-96}" y="${site[1]*400-21}">200 MW site</text></g>`;
+ const bar=document.getElementById('pbar'),links=[...document.querySelectorAll('.links a')],secs=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+ const on=()=>{const h=document.documentElement,y=scrollY;bar.style.width=(y/Math.max(1,h.scrollHeight-innerHeight)*100)+'%';let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.4)cur=i});links.forEach((a,i)=>a.classList.toggle('cur',i===cur))};
+ addEventListener('scroll',on,{passive:true});on()}
+</script>
+</body>
+
+</html>
